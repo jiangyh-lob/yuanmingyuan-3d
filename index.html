@@ -115,6 +115,21 @@
     right: 20px; top: 18px; padding: 10px 14px; font-size: 11px; line-height: 1.8;
     color: rgba(255, 255, 255, 0.48); text-align: right;
   }
+  #cleanhint {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+    font-size: 11px; letter-spacing: 2px; color: rgba(255, 255, 255, 0.45);
+    background: rgba(14, 19, 26, 0.42); padding: 6px 15px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none; transition: opacity 0.45s; z-index: 7;
+    white-space: nowrap;
+  }
+  body.clean #cleanhint { opacity: 1; }
+  body.clean #title, body.clean #legend, body.clean #hint, body.clean #tour,
+  body.clean #controls, body.clean #walkhint, body.clean .label,
+  body.clean #shichenChip {
+    opacity: 0 !important; pointer-events: none !important;
+  }
+  #title, #legend, #hint, #tour, #controls, .label, #shichenChip { transition: opacity 0.45s; }
   #loading {
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     font-size: 13px; letter-spacing: 2px; color: rgba(255, 255, 255, 0.6);
@@ -157,7 +172,10 @@
   <button id="btnFountain" class="on">喷泉</button>
   <button id="btnScene">切换 · 故宫</button>
   <button id="btnReset">视角复位</button>
+  <button id="btnClean" title="隐藏全部界面（快捷键 H）">清屏</button>
 </div>
+
+<div id="cleanhint">H 退出清屏</div>
 
 <div id="loading">正在雕琢石构…</div>
 
@@ -6093,6 +6111,21 @@ btnReset.addEventListener('click', function () {
   controls.update();
 });
 
+const btnClean = document.getElementById('btnClean');
+
+function setClean(on) {
+  document.body.classList.toggle('clean', on);
+  if (btnClean) btnClean.classList.toggle('on', on);
+}
+
+if (btnClean) {
+  btnClean.addEventListener('click', function () {
+    setClean(!document.body.classList.contains('clean'));
+    btnClean.blur();
+  });
+}
+if (new URLSearchParams(location.search).has('C')) setClean(true);
+
 /* ================================================================ 故宫（紫禁城） */
 const GG_POS = new THREE.Vector3(0, 0, 1600);
 const ggRoot = new THREE.Group();
@@ -9208,6 +9241,10 @@ document.addEventListener('keydown', function (e) {
   const k = walkKeyName(e);
   if (k === 'escape' && walk.on) { setWalk(false); return; }
   if (k === 'escape' && enterSaved) { leaveHall(); return; }
+  if (e.code === 'KeyH' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    setClean(!document.body.classList.contains('clean'));
+    return;
+  }
   if (!k) return;
   walk.keys[k] = true;
   if (walk.on && WALK_KEYMAP[e.code]) e.preventDefault();
