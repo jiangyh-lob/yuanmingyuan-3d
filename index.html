@@ -4392,18 +4392,18 @@ function makeBlotch() {
   tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
   return tex;
 }
-T.grass.map.repeat.set(150, 150);
-T.grass.normalMap.repeat.set(150, 150);
-T.grass.roughnessMap.repeat.set(150, 150);
+T.grass.map.repeat.set(230, 230);
+T.grass.normalMap.repeat.set(230, 230);
+T.grass.roughnessMap.repeat.set(230, 230);
 
 const groundMat = new THREE.MeshStandardMaterial(Object.assign({
-  color: 0x86916a, roughness: 1.0, metalness: 0.0, normalScale: new THREE.Vector2(1.35, 1.35)
+  color: 0xf2f5ea, roughness: 1.0, metalness: 0.0, normalScale: new THREE.Vector2(1.5, 1.5)
 }, T.grass));
 groundMat.envMapIntensity = 0.35;
 groundMat.vertexColors = true;
 M.grass = groundMat;
 const groundPlain = new THREE.MeshStandardMaterial(Object.assign({
-  color: 0x8e9c6c, roughness: 1.0, metalness: 0.0
+  color: 0xd9e3c4, roughness: 1.0, metalness: 0.0
 }, T.grass));
 groundPlain.envMapIntensity = 0.45;
 
@@ -6069,7 +6069,7 @@ function buildWildlife() {
 
   for (let i = 0; i < 3; i++) {
     const a = 0.6 + i * 2.1;
-    const r = 13 + i * 4.5;
+    const r = 23 + i * 4.6;
     const sw = makeSwan(1.08 + i * 0.07);
     sw.position.set(lake.x + Math.cos(a) * r, lake.y - 0.16, lake.z + Math.sin(a) * r);
     sw.rotation.y = -a + Math.PI * 0.5;
@@ -6079,7 +6079,7 @@ function buildWildlife() {
 
   for (let i = 0; i < 4; i++) {
     const a = 1.9 + i * 1.35;
-    const r = 20 + (i % 2) * 5;
+    const r = 27 + (i % 2) * 6;
     const dk = makeDuck(0.9 + (i % 3) * 0.08, i % 2 === 0);
     dk.position.set(lake.x + Math.cos(a) * r, lake.y - 0.12, lake.z + Math.sin(a) * r);
     dk.rotation.y = -a + Math.PI * 0.5;
@@ -6200,7 +6200,7 @@ function buildFlora() {
   const padGeos = [];
   for (let i = 0; i < 220; i++) {
     const a = Math.random() * Math.PI * 2;
-    const r = 16 + Math.pow(Math.random(), 0.7) * 22;
+    const r = 21.5 + Math.pow(Math.random(), 0.7) * 17;
     const x = lake.x + Math.cos(a) * r;
     const z = lake.z + Math.sin(a) * r;
     const rad = 0.38 + Math.random() * 0.42;
@@ -9367,6 +9367,25 @@ function ggCornerTower(x, z) {
   return g;
 }
 
+function ggStair(cx, cz, width, rise, run, along, dirSign, mat) {
+  const geos = [];
+  const n = Math.max(4, Math.round(rise / 0.6));
+  const rh = rise / n;
+  const rd = run / n;
+  for (let i = 0; i < n; i++) {
+    const h = rh * (i + 1);
+    const d = (i + 0.5) * rd * dirSign;
+    if (along === 'z') geos.push(new THREE.BoxGeometry(width, h, rd * 1.02).translate(0, h / 2, d));
+    else geos.push(new THREE.BoxGeometry(rd * 1.02, h, width).translate(d, h / 2, 0));
+  }
+  const m = new THREE.Mesh(mergeGeometries(geos, false), mat || M.marble);
+  m.position.set(cx, 0, cz);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  m.name = 'ggStair';
+  return m;
+}
+
 function ggMeridianGate() {
   const g = new THREE.Group();
   g.position.set(0, 0, 380);
@@ -10210,6 +10229,15 @@ function ggGardenFurniture() {
   }
 
   G.add(ggMeridianGate());
+  /* 午门城台台阶（南面）与城墙登城台阶 */
+  G.add(ggStair(47, 338, 17, 19, 26, 'z', 1));
+  G.add(ggStair(-47, 338, 17, 19, 26, 'z', 1));
+  G.add(ggStair(250, 424, 15, 12.2, 12.5, 'z', 1));
+  G.add(ggStair(-250, 424, 15, 12.2, 12.5, 'z', 1));
+  G.add(ggStair(250, -424, 15, 12.2, 12.5, 'z', -1));
+  G.add(ggStair(-250, -424, 15, 12.2, 12.5, 'z', -1));
+  G.add(ggStair(304, 330, 15, 12.2, 12.5, 'x', 1));
+  G.add(ggStair(-304, 330, 15, 12.2, 12.5, 'x', -1));
   G.add(ggGateHouse({ z: 300, hw: 34, w: 44, dep: 22, bays: 5, roofH: 10, name: '太和門' }));
 
   const river = new THREE.Mesh(new THREE.PlaneGeometry(330, 17), M.water);
@@ -10762,9 +10790,510 @@ function buildGarden() {
   scene.add(G);
   return G;
 }
-buildGarden();
+buildGardenNew();
+
+/* ================================ 地表草丛（近景细节） */
+function buildGrassTufts() {
+  const S = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const gx = cv.getContext('2d');
+  const grd = gx.createLinearGradient(0, S, 0, 8);
+  grd.addColorStop(0, '#3d5229');
+  grd.addColorStop(0.5, '#66803f');
+  grd.addColorStop(1, '#9db166');
+  gx.fillStyle = grd;
+  for (let i = 0; i < 11; i++) {
+    const bx = 8 + i * 11 + Math.random() * 6;
+    const h = 46 + Math.random() * 74;
+    const bend = (Math.random() - 0.5) * 34;
+    gx.beginPath();
+    gx.moveTo(bx - 3.4, S);
+    gx.quadraticCurveTo(bx + bend * 0.45, S - h * 0.62, bx + bend, S - h);
+    gx.quadraticCurveTo(bx + bend * 0.45 + 3.6, S - h * 0.62, bx + 3.4, S);
+    gx.closePath();
+    gx.fill();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+  const mats = [
+    new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide, roughness: 0.94, color: 0xffffff }),
+    new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide, roughness: 0.94, color: 0xd6e0b4 }),
+    new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide, roughness: 0.94, color: 0xb2c090 })
+  ];
+  const buckets = [[], [], []];
+  const towers = [[0, 0], [-14, -40], [46, 8], [62, 24], [-84, -14], [0, -62], [120, -60], [160, 40], [-150, 60], [200, -150], [268, -232], [0, 120]];
+  let seed = 1337;
+  const rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 3400; i++) {
+    const a = rnd() * Math.PI * 2;
+    const rr = 12 + Math.pow(rnd(), 0.55) * 300;
+    let px = Math.cos(a) * rr;
+    let pz = Math.sin(a) * rr;
+    let ok = true;
+    for (let k = 0; k < towers.length; k++) {
+      const tw = towers[k];
+      if (Math.hypot(px - tw[0], pz - tw[1]) < 13) { ok = false; break; }
+    }
+    if (!ok) continue;
+    if (Math.abs(px) < 13 && pz > -140 && pz < 96) continue;
+    if (Math.hypot(px - 62, pz - 24) < 46) continue;
+    if (Math.hypot(px - 268, pz + 232) < 62) continue;
+    if (px > -124 && px < 52 && pz > 10 && pz < 44) continue;
+    const ty = terrainY(px, pz);
+    if (ty > 74) continue;
+    const n = 2 + (rnd() > 0.6 ? 1 : 0);
+    const sc = 0.9 + rnd() * 1.5;
+    const bi = Math.floor(rnd() * 3);
+    for (let q = 0; q < n; q++) {
+      const w = sc * (0.85 + rnd() * 0.5);
+      const h = sc * (0.75 + rnd() * 0.6);
+      const geo = new THREE.PlaneGeometry(w, h);
+      geo.translate(0, h * 0.5 - 0.06, 0);
+      geo.rotateY(rnd() * Math.PI);
+      geo.translate(px + (rnd() - 0.5) * 1.1, ty, pz + (rnd() - 0.5) * 1.1);
+      buckets[bi].push(geo);
+    }
+  }
+  for (let i = 0; i < buckets.length; i++) {
+    if (!buckets[i].length) continue;
+    const m = new THREE.Mesh(mergeGeometries(buckets[i], false), mats[i]);
+    m.receiveShadow = true;
+    m.userData.noWalk = true;
+    m.name = 'grassTuft';
+    scene.add(m);
+  }
+}
+buildGrassTufts();
 
 
+
+/* ================================================================ 江南园 v2（粉墙黛瓦 · 水池 · 假山 · 曲廊 · 水榭 · 九曲桥 · 六角亭） */
+function buildGardenNew() {
+  const G = new THREE.Group();
+  const GX = 268, GZ = -232;
+  let baseY = 1.6;
+  for (let sxi = -58; sxi <= 58; sxi += 6) {
+    for (let szi = -46; szi <= 46; szi += 6) {
+      const ty = terrainY(GX + sxi, GZ + szi);
+      if (ty + 1.4 > baseY) baseY = ty + 1.4;
+    }
+  }
+  G.position.set(GX, baseY, GZ);
+  G.name = 'jiangnanGarden';
+
+  const white = new THREE.MeshStandardMaterial({ color: 0xf5f2e7, roughness: 0.92 });
+  const tile = new THREE.MeshStandardMaterial({ color: 0x363c43, roughness: 0.7, metalness: 0.06 });
+  const tileL = new THREE.MeshStandardMaterial({ color: 0x4a525a, roughness: 0.74 });
+  const tileDbl = new THREE.MeshStandardMaterial({ color: 0x363c43, roughness: 0.7, metalness: 0.06, side: THREE.DoubleSide });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x5f3726, roughness: 0.86 });
+  const woodL = new THREE.MeshStandardMaterial({ color: 0x7d4c33, roughness: 0.88 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x9c988c, roughness: 0.95 });
+  const stoneD = new THREE.MeshStandardMaterial({ color: 0x7d7a70, roughness: 0.96 });
+  const rockM = new THREE.MeshStandardMaterial({ color: 0x8d8a80, roughness: 0.97 });
+  const earth = new THREE.MeshStandardMaterial({ color: 0x4a4633, roughness: 1 });
+  const greenM = new THREE.MeshStandardMaterial({ color: 0x3f6a35, roughness: 0.9, side: THREE.DoubleSide });
+  const bambooM = new THREE.MeshStandardMaterial({ color: 0x6d8c46, roughness: 0.86 });
+  const waterM = new THREE.MeshPhysicalMaterial({
+    color: 0x143c46, roughness: 0.07, metalness: 0.05, transparent: true, opacity: 0.95,
+    clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 0.95, side: THREE.DoubleSide
+  });
+  waterM.userData.water = true;
+
+  const geos = [];          // 石材合批
+  const wgeos = [];         // 木构合批
+  const tgeos = [];         // 瓦顶合批
+  const box = (arr, w, h, d, x, y, z, ry) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (ry) g.rotateY(ry);
+    g.translate(x, y, z);
+    arr.push(g);
+  };
+
+  /* ---------- 台地铺装 ---------- */
+  box(geos, 122, 1.8, 98, 0, -0.5, 0);
+  /* 卵石铺地：主路 + 池岸环 */
+  const peb = [];
+  for (let i = 0; i < 260; i++) {
+    const k = i / 260;
+    const px = -4 + Math.sin(k * 3.1) * 2.2;
+    const pz = 44 - k * 74;
+    const g = new THREE.CircleGeometry(0.34 + Math.random() * 0.2, 6);
+    g.rotateX(-Math.PI / 2);
+    g.rotateY(Math.random() * 3.1);
+    g.translate(px + (Math.random() - 0.5) * 3.4, 0.42, pz + (Math.random() - 0.5) * 1.2);
+    peb.push(g);
+  }
+  for (let i = 0; i < 150; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const rr = 1 + Math.random() * 0.14;
+    const g = new THREE.CircleGeometry(0.3, 6);
+    g.rotateX(-Math.PI / 2);
+    g.rotateY(Math.random() * 3.1);
+    g.translate(4 + Math.cos(a) * 23.5 * rr, 0.42, 6 + Math.sin(a) * 15.5 * rr);
+    peb.push(g);
+  }
+  const pebMesh = new THREE.Mesh(mergeGeometries(peb, false), stoneD);
+  pebMesh.receiveShadow = true;
+  G.add(pebMesh);
+
+  /* ---------- 围墙 + 月洞门 ---------- */
+  const H = 3.7, T = 0.44;
+  box(geos, 118, H, T, 0, H / 2, -47);
+  box(geos, T, H, 94, -59, H / 2, 0);
+  box(geos, T, H, 94, 59, H / 2, 0);
+  box(geos, 56.5, H, T, -30.75, H / 2, 47);
+  box(geos, 56.5, H, T, 30.75, H / 2, 47);
+  box(geos, 6.2, H - 4.3, T, 0, H - (H - 4.3) / 2, 47);
+  /* 瓦顶压顶 */
+  box(tgeos, 119, 0.3, 1.15, 0, H + 0.15, -47);
+  box(tgeos, 1.15, 0.3, 95, -59, H + 0.15, 0);
+  box(tgeos, 1.15, 0.3, 95, 59, H + 0.15, 0);
+  box(tgeos, 57.6, 0.3, 1.15, -30.75, H + 0.15, 47);
+  box(tgeos, 57.6, 0.3, 1.15, 30.75, H + 0.15, 47);
+  /* 瓦当檐线 */
+  box(tgeos, 119.4, 0.16, 1.5, 0, H + 0.36, -47);
+  box(tgeos, 1.5, 0.16, 95.4, -59, H + 0.36, 0);
+  box(tgeos, 1.5, 0.16, 95.4, 59, H + 0.36, 0);
+
+  const mg = new THREE.Group();
+  mg.position.set(0, 2.05, 47);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.24, 10, 40), white);
+  mg.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.07, 8, 40), tile);
+  ring2.position.z = 0.16;
+  mg.add(ring2);
+  G.add(mg);
+
+  /* 漏窗 */
+  const winPanel = function (x, z, ry) {
+    const bars = [];
+    for (let i = -1; i <= 1; i++) {
+      bars.push(new THREE.BoxGeometry(0.14, 2.4, 0.22).translate(i * 0.8, 0, 0));
+      bars.push(new THREE.BoxGeometry(2.6, 0.14, 0.22).translate(0, i * 0.78, 0));
+    }
+    bars.push(new THREE.BoxGeometry(0.13, 3.2, 0.22).rotateZ(0.75));
+    bars.push(new THREE.BoxGeometry(0.13, 3.2, 0.22).rotateZ(-0.75));
+    const frame = new THREE.BoxGeometry(3.2, 2.9, 0.3);
+    const all = [frame].concat(bars);
+    const m = new THREE.Mesh(mergeGeometries(all, false), tileL);
+    m.position.set(x, 2.1, z);
+    m.rotation.y = ry || 0;
+    G.add(m);
+  };
+  winPanel(-31, 47.2, 0);
+  winPanel(31, 47.2, 0);
+  winPanel(-59.2, -20, Math.PI / 2);
+  winPanel(59.2, -20, Math.PI / 2);
+  winPanel(59.2, 22, Math.PI / 2);
+
+  /* ---------- 水池（不规则） ---------- */
+  const pond = new THREE.Shape();
+  const PX = 4, PZ = 6, RX = 24, RZ = 15;
+  for (let i = 0; i <= 40; i++) {
+    const a = (i / 40) * Math.PI * 2;
+    const rr = 1 + 0.13 * Math.sin(a * 3.0 + 0.7) + 0.07 * Math.sin(a * 5.0);
+    const x = PX + Math.cos(a) * RX * rr;
+    const z = PZ + Math.sin(a) * RZ * rr;
+    if (i === 0) pond.moveTo(x, z); else pond.lineTo(x, z);
+  }
+  pond.closePath();
+  const wg = new THREE.ShapeGeometry(pond, 24);
+  wg.rotateX(-Math.PI / 2);
+  const wm = new THREE.Mesh(wg, waterM);
+  wm.position.y = 0.56;
+  G.add(wm);
+  /* 池底 */
+  const bg = new THREE.ShapeGeometry(pond, 24);
+  bg.rotateX(-Math.PI / 2);
+  const bm = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0x22301f, roughness: 1 }));
+  bm.position.y = 0.1;
+  G.add(bm);
+  /* 池岸黄石 */
+  for (let i = 0; i < 44; i++) {
+    const a = (i / 44) * Math.PI * 2;
+    const rr = 1 + 0.13 * Math.sin(a * 3.0 + 0.7) + 0.07 * Math.sin(a * 5.0);
+    const x = PX + Math.cos(a) * (RX * rr + 0.55);
+    const z = PZ + Math.sin(a) * (RZ * rr + 0.55);
+    box(geos, 2.2 + Math.random() * 0.9, 0.7 + Math.random() * 0.3, 1.0, x, 0.5, z, -a);
+  }
+
+  /* ---------- 假山（太湖石） ---------- */
+  const rockery = new THREE.Group();
+  rockery.position.set(-34, 0, -26);
+  const rg = [];
+  const rkn = [[0, 0, 0, 3.0], [3.2, 0.4, 1.4, 2.2], [-3.0, 0.2, -1.2, 2.4], [1.2, 3.0, -0.6, 2.0], [-1.6, 2.6, 1.6, 1.7], [0.4, 4.9, 0.2, 1.4], [4.4, 2.2, -1.8, 1.3]];
+  for (const r of rkn) {
+    const g = jitterGeo(new THREE.IcosahedronGeometry(r[3], 1), 0.34);
+    g.scale(1.15, 0.86, 1.05);
+    g.translate(r[0], r[1] + r[3] * 0.6, r[2]);
+    rg.push(g);
+  }
+  const rockeryMesh = new THREE.Mesh(mergeGeometries(rg, false), rockM);
+  rockeryMesh.castShadow = true;
+  rockeryMesh.receiveShadow = true;
+  rockery.add(rockeryMesh);
+  G.add(rockery);
+  /* 假山上的松 */
+  const rockPine = new THREE.Group();
+  rockPine.position.set(-33, 5.4, -26);
+  const pt = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 3.0, 7), new THREE.MeshStandardMaterial({ color: 0x574636, roughness: 1 }));
+  pt.position.y = 1.2;
+  pt.rotation.z = 0.2;
+  rockPine.add(pt);
+  for (let i = 0; i < 5; i++) {
+    const lobe = new THREE.Mesh(jitterGeo(new THREE.IcosahedronGeometry(0.85 + Math.random() * 0.5, 1), 0.2), new THREE.MeshStandardMaterial({ color: 0x2f5230, roughness: 0.95 }));
+    lobe.position.set((Math.random() - 0.5) * 2.2, 2.3 + Math.random() * 0.9, (Math.random() - 0.5) * 2.0);
+    lobe.scale.set(1, 0.6, 1);
+    lobe.castShadow = true;
+    rockPine.add(lobe);
+  }
+  G.add(rockPine);
+
+  /* ---------- 曲廊（西侧，带美人靠） ---------- */
+  const corrX0 = -46, corrX1 = -39.4, corrZ0 = -30, corrZ1 = 30;
+  const segN = 8;
+  for (let i = 0; i <= segN; i++) {
+    const z = corrZ0 + (i / segN) * (corrZ1 - corrZ0);
+    box(wgeos, 0.3, 3.5, 0.3, corrX1, 1.75, z);
+    box(wgeos, 0.3, 3.5, 0.3, corrX1 - 6.2, 1.75, z);
+    if (i < segN) {
+      /* 美人靠座板 + 靠背 */
+      const zc = z + (corrZ1 - corrZ0) / segN / 2;
+      box(wgeos, 0.7, 0.16, (corrZ1 - corrZ0) / segN - 0.4, corrX1 - 0.35, 0.86, zc);
+      box(wgeos, 0.12, 0.55, (corrZ1 - corrZ0) / segN - 0.4, corrX1 - 0.1, 1.35, zc);
+    }
+  }
+  box(wgeos, 6.6, 0.3, 0.34, corrX1 - 3.1, 3.4, corrZ0);
+  box(wgeos, 6.6, 0.3, 0.34, corrX1 - 3.1, 3.4, corrZ1);
+  box(wgeos, 0.4, 0.42, corrZ1 - corrZ0, corrX1, 3.55, (corrZ0 + corrZ1) / 2);
+  box(wgeos, 0.4, 0.42, corrZ1 - corrZ0, corrX1 - 6.2, 3.62, (corrZ0 + corrZ1) / 2);
+  /* 两坡瓦顶 */
+  const roofLen = (corrZ1 - corrZ0) + 2.4;
+  const slope = new THREE.BoxGeometry(4.4, 0.24, roofLen);
+  slope.rotateZ(0.42);
+  slope.translate(corrX1 - 1.6, 4.35, (corrZ0 + corrZ1) / 2);
+  tgeos.push(slope);
+  const slope2 = new THREE.BoxGeometry(4.4, 0.24, roofLen);
+  slope2.rotateZ(-0.42);
+  slope2.translate(corrX1 - 4.7, 4.35, (corrZ0 + corrZ1) / 2);
+  tgeos.push(slope2);
+  box(tgeos, 0.34, 0.34, roofLen, corrX1 - 3.15, 5.28, (corrZ0 + corrZ1) / 2);
+  box(tgeos, 0.5, 0.22, roofLen, corrX1 - 0.4, 3.92, (corrZ0 + corrZ1) / 2);
+  /* 廊柱础 */
+  for (let i = 0; i <= segN; i++) {
+    const z = corrZ0 + (i / segN) * (corrZ1 - corrZ0);
+    box(geos, 0.72, 0.3, 0.72, corrX1, 0.3, z);
+    box(geos, 0.72, 0.3, 0.72, corrX1 - 6.2, 0.3, z);
+  }
+
+  /* ---------- 水榭（池北，悬于水面） ---------- */
+  const sx = 4, sz = -12;
+  box(geos, 13, 0.5, 10, sx, 0.72, sz);
+  for (let i = 0; i < 4; i++) {
+    const cx2 = sx + (i % 2 ? 4.9 : -4.9);
+    const cz2 = sz + (i < 2 ? 3.6 : -3.6);
+    box(wgeos, 0.34, 3.6, 0.34, cx2, 2.5, cz2);
+    box(geos, 0.7, 0.26, 0.7, cx2, 1.1, cz2);
+    box(wgeos, 0.42, 2.0, 0.14, cx2, 1.95, cz2, 0);
+  }
+  /* 栏杆（三面，留北侧入口） */
+  for (const s of [-1, 1]) {
+    box(wgeos, 0.12, 0.1, 7.6, sx + s * 5.1, 1.55, sz);
+    for (let i = 0; i < 6; i++) box(wgeos, 0.1, 1.0, 0.1, sx + s * 5.1, 1.05, sz - 3.4 + i * 1.36);
+  }
+  box(wgeos, 10.4, 0.1, 0.12, sx, 1.55, sz - 4.0);
+  for (let i = 0; i < 8; i++) box(wgeos, 0.1, 1.0, 0.1, sx - 4.5 + i * 1.28, 1.05, sz - 4.0);
+  /* 挂落 */
+  box(wgeos, 10.8, 0.2, 0.24, sx, 4.02, sz + 3.7);
+  box(wgeos, 10.8, 0.2, 0.24, sx, 4.02, sz - 3.7);
+  /* 歇山顶 */
+  const hr = hipRoof(7.4, 6.2, 3.4, tile, tileDbl, 0.66);
+  hr.mesh.position.set(sx, 4.9, sz);
+  hr.mesh.castShadow = true;
+  G.add(hr.mesh);
+  /* 匾额 */
+  const plaque = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 0.14), new THREE.MeshStandardMaterial({ color: 0x2b2119, roughness: 0.7 }));
+  plaque.position.set(sx, 4.35, sz + 3.86);
+  G.add(plaque);
+  const plaqueBorder = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.0, 0.1), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.5, metalness: 0.4 }));
+  plaqueBorder.position.set(sx, 4.35, sz + 3.94);
+  G.add(plaqueBorder);
+  G.add(plaque);
+
+  /* ---------- 九曲桥 ---------- */
+  const bridgePts = [[-19, 14], [-13, 11], [-12, 6], [-6, 5], [-5, 0], [1, -1], [2, 4], [8, 5], [9, 10], [15, 12], [21, 10]];
+  for (let i = 0; i < bridgePts.length - 1; i++) {
+    const a = bridgePts[i], b = bridgePts[i + 1];
+    const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.7;
+    const ang = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+    box(geos, len, 0.24, 2.4, mx, 0.92, mz, ang);
+  }
+  for (const bp of bridgePts) {
+    box(geos, 0.34, 0.9, 0.34, bp[0], 0.5, bp[1]);
+  }
+
+  /* ---------- 六角亭（东南） ---------- */
+  const px6 = 34, pz6 = -26;
+  const hexBase = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.9, 0.6, 6), stone);
+  hexBase.position.set(px6, 0.7, pz6);
+  hexBase.receiveShadow = true;
+  G.add(hexBase);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    box(wgeos, 0.28, 3.2, 0.28, px6 + Math.cos(a) * 3.6, 2.6, pz6 + Math.sin(a) * 3.6);
+    box(geos, 0.56, 0.22, 0.56, px6 + Math.cos(a) * 3.6, 1.1, pz6 + Math.sin(a) * 3.6);
+    /* 坐凳栏杆 */
+    const a2 = a + Math.PI / 6;
+    box(wgeos, 2.0, 0.12, 0.4, px6 + Math.cos(a2) * 3.3, 1.5, pz6 + Math.sin(a2) * 3.3, -a2);
+  }
+  const hr6 = hipRoof(5.4, 4.7, 3.0, tile, tileDbl, 0.7);
+  hr6.mesh.position.set(px6, 4.35, pz6);
+  hr6.mesh.castShadow = true;
+  G.add(hr6.mesh);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.5, roughness: 0.45 }));
+  finial.position.set(px6, 7.9, pz6);
+  G.add(finial);
+
+  /* ---------- 花木 ---------- */
+  const bamboo = [], bleafs = [];
+  for (let i = 0; i < 60; i++) {
+    const bx = 40 + Math.random() * 13;
+    const bz = -14 + Math.random() * 20;
+    const h = 4.0 + Math.random() * 3.4;
+    bamboo.push(new THREE.CylinderGeometry(0.055, 0.075, h, 6).translate(bx, h / 2 + 0.4, bz));
+    for (let l = 0; l < 6; l++) {
+      const lg = new THREE.PlaneGeometry(0.3, 1.1);
+      lg.rotateZ((Math.random() - 0.5) * 1.2);
+      lg.rotateY(Math.random() * Math.PI * 2);
+      lg.translate(bx + (Math.random() - 0.5) * 1.0, 0.6 + h * (0.5 + Math.random() * 0.45), bz + (Math.random() - 0.5) * 1.0);
+      bleafs.push(lg);
+    }
+  }
+  const bamM = new THREE.Mesh(mergeGeometries(bamboo, false), bambooM);
+  bamM.castShadow = true;
+  G.add(bamM);
+  const bamL = new THREE.Mesh(mergeGeometries(bleafs, false), greenM);
+  bamL.castShadow = true;
+  G.add(bamL);
+
+  /* 芭蕉 */
+  const bstems = [], bleaves2 = [];
+  for (const bp of [[-24, 28], [-30, 33], [24, 30], [30, 34]]) {
+    bstems.push(new THREE.CylinderGeometry(0.15, 0.2, 1.9, 8).translate(bp[0], 1.35, bp[1]));
+    for (let l = 0; l < 7; l++) {
+      const lg = new THREE.CircleGeometry(1.55, 9);
+      lg.scale(0.5, 1.0, 1);
+      lg.rotateX(-1.1 + (Math.random() - 0.5) * 0.5);
+      lg.rotateY((l / 7) * Math.PI * 2);
+      lg.translate(bp[0], 2.55, bp[1]);
+      bleaves2.push(lg);
+    }
+  }
+  G.add(new THREE.Mesh(mergeGeometries(bstems, false), bambooM));
+  const bl2 = new THREE.Mesh(mergeGeometries(bleaves2, false), new THREE.MeshStandardMaterial({ color: 0x4f7d33, roughness: 0.82, side: THREE.DoubleSide }));
+  bl2.castShadow = true;
+  G.add(bl2);
+
+  /* 梅树（东南墙角） */
+  const plum = new THREE.Group();
+  plum.position.set(16, 0.35, 30);
+  const trunkM = new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 });
+  const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 3.0, 7), trunkM);
+  tk.position.y = 1.5;
+  tk.rotation.z = 0.14;
+  plum.add(tk);
+  for (let i = 0; i < 5; i++) {
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 2.4, 6), trunkM);
+    br.position.set(Math.cos(i * 1.9) * 0.7, 2.1 + i * 0.45, Math.sin(i * 1.9) * 0.7);
+    br.rotation.set(Math.cos(i * 2.1) * 0.9, i * 1.2, Math.sin(i * 1.7) * 0.9);
+    plum.add(br);
+  }
+  const blossom = new THREE.MeshStandardMaterial({ color: 0xf4c6d4, roughness: 0.7 });
+  const bg2 = [];
+  for (let i = 0; i < 46; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const rr = 0.8 + Math.random() * 1.9;
+    const s = new THREE.IcosahedronGeometry(0.13 + Math.random() * 0.07, 0);
+    s.translate(Math.cos(a) * rr, 3.0 + Math.random() * 1.6, Math.sin(a) * rr * 0.8);
+    bg2.push(s);
+  }
+  G.add(new THREE.Mesh(mergeGeometries(bg2, false), blossom));
+
+  /* 垂柳（池西岸） */
+  const willow = new THREE.Group();
+  willow.position.set(-24, 0.4, 2);
+  const wt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.4, 3.4, 8), trunkM);
+  wt.position.y = 1.7;
+  wt.rotation.z = -0.1;
+  willow.add(wt);
+  const wl = [];
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const rr = 0.6 + Math.random() * 2.4;
+    const h = 1.6 + Math.random() * 2.4;
+    const g = new THREE.PlaneGeometry(0.26, h);
+    g.translate(0, -h / 2, 0);
+    g.rotateY(a);
+    g.translate(Math.cos(a) * rr, 3.6, Math.sin(a) * rr);
+    wl.push(g);
+  }
+  const wlm = new THREE.Mesh(mergeGeometries(wl, false), new THREE.MeshStandardMaterial({ color: 0x6d8f3f, roughness: 0.85, side: THREE.DoubleSide }));
+  willow.add(wlm);
+  G.add(willow);
+
+  /* 荷叶荷花 */
+  const pads = [], lotuses = [];
+  for (let i = 0; i < 46; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const rr = Math.sqrt(Math.random()) * 0.82;
+    const x = PX + Math.cos(a) * RX * rr;
+    const z = PZ + Math.sin(a) * RZ * rr;
+    const rad = 0.5 + Math.random() * 0.5;
+    const g = new THREE.CircleGeometry(rad, 16, 0.3, Math.PI * 2 - 0.6);
+    g.rotateX(-Math.PI / 2);
+    g.rotateY(Math.random() * Math.PI * 2);
+    g.translate(x, 0.62, z);
+    pads.push(g);
+  }
+  const padMesh = new THREE.Mesh(mergeGeometries(pads, false), new THREE.MeshStandardMaterial({ color: 0x5d8a45, roughness: 0.8, side: THREE.DoubleSide }));
+  padMesh.receiveShadow = true;
+  G.add(padMesh);
+  const petalM = new THREE.MeshStandardMaterial({ color: 0xf2b8c8, roughness: 0.6, side: THREE.DoubleSide });
+  for (let i = 0; i < 9; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const rr = Math.sqrt(Math.random()) * 0.6;
+    const x = PX + Math.cos(a) * RX * rr;
+    const z = PZ + Math.sin(a) * RZ * rr;
+    for (let p = 0; p < 6; p++) {
+      const pg = new THREE.SphereGeometry(0.17, 6, 5);
+      pg.scale(0.6, 1.5, 0.35);
+      pg.translate(0, 0.16, 0.1);
+      pg.rotateY((p / 6) * Math.PI * 2);
+      pg.translate(x, 0.78, z);
+      lotuses.push(pg);
+    }
+  }
+  G.add(new THREE.Mesh(mergeGeometries(lotuses, false), petalM));
+
+  /* 合批输出 */
+  const stoneMesh = new THREE.Mesh(mergeGeometries(geos, false), stone);
+  stoneMesh.castShadow = true;
+  stoneMesh.receiveShadow = true;
+  G.add(stoneMesh);
+  const woodMesh = new THREE.Mesh(mergeGeometries(wgeos, false), woodL);
+  woodMesh.castShadow = true;
+  woodMesh.receiveShadow = true;
+  G.add(woodMesh);
+  const tileMesh = new THREE.Mesh(mergeGeometries(tgeos, false), tile);
+  tileMesh.castShadow = true;
+  G.add(tileMesh);
+
+  scene.add(G);
+  return G;
+}
+buildGardenNew();
 
 const GG_SHARED = new Set([
   sun, sun.target, hemi, fill, lampA, lampB, sunGlow, stars, moon, flock
@@ -10966,6 +11495,40 @@ const hintEl = document.getElementById('hint');
 const WALK_DEBUG = /[?&]DBG=1/.test(location.search);
 const WALK_EYE = 1.72;
 
+const _gFrom = new THREE.Vector3();
+const _gRay = new THREE.Raycaster();
+const _gDown = new THREE.Vector3(0, -1, 0);
+const _gCache = { x: 1e9, z: 1e9, cy: 1e9, y: 0 };
+function _visUp(o) {
+  while (o) { if (o.visible === false) return false; o = o.parent; }
+  return true;
+}
+function surfGroundY(x, z, camY) {
+  const base = sceneGroundY(x, z);
+  if (!walk.on) return base;
+  if (Math.abs(x - _gCache.x) < 0.12 && Math.abs(z - _gCache.z) < 0.12 && Math.abs(camY - _gCache.cy) < 2.0) return _gCache.y;
+  _gFrom.set(x, camY + 3.6, z);
+  _gRay.set(_gFrom, _gDown);
+  _gRay.near = 0;
+  _gRay.far = 9.0;
+  const hits = _gRay.intersectObject(scene, true);
+  let best = -1e9;
+  for (let i = 0; i < hits.length; i++) {
+    const o = hits[i].object;
+    if (!o.isMesh || o.userData.noWalk) continue;
+    const mt = o.material;
+    if (mt && mt.userData && mt.userData.water) continue;
+    if (o.geometry && o.geometry.type === 'PlaneGeometry' && mt && mt.transparent) continue;
+    const y = hits[i].point.y;
+    if (y > camY + 1.5 || y < camY - 3.4) continue;
+    if (!_visUp(o)) continue;
+    if (y > best) best = y;
+  }
+  const g = best > -1000 ? Math.max(best, base) : base;
+  _gCache.x = x; _gCache.z = z; _gCache.cy = camY; _gCache.y = g;
+  return g;
+}
+
 const walk = {
   on: false, yaw: 0, pitch: 0, keys: {}, vx: 0, vz: 0,
   auto: false, autoT: 0, autoI: 0, wheel: 0, bob: 0,
@@ -11125,7 +11688,7 @@ function walkBlocked(x, z) {
   for (const b of EXTRA_BLOCKED) {
     const dx = x - b.x;
     const dz = z - b.z;
-    if (dx * dx + dz * dz < b.r * b.r * 0.4) return true;
+    if (dx * dx + dz * dz < b.r * b.r * 0.2) return true;
   }
   for (let i = 0; i < WALK_RECTS.length; i++) {
     const r = WALK_RECTS[i];
@@ -11205,19 +11768,19 @@ function updateWalk(dt) {
   const vz = walk.vz;
 
   const ggMode = activeScene === 'gg';
-  const limX = ggMode ? 312 : 420;
-  const limZ = ggMode ? 428 : 420;
+  const limX = ggMode ? 344 : 460;
+  const limZ = ggMode ? 466 : 460;
   const cz = ggMode ? GG_POS.z : 0;
   const stuck = walkBlocked(camera.position.x, camera.position.z);
-  const curG = sceneGroundY(camera.position.x, camera.position.z);
+  const curG = surfGroundY(camera.position.x, camera.position.z, camera.position.y);
   const climbUp = !!walk.keys['up'];
   const climbDown = !!walk.keys['down'];
-  const maxUp = climbUp ? 7.6 : 0.9;
+  const maxUp = climbUp ? 7.8 : 1.55;
   const maxDn = climbDown ? 8.5 : 0.9;
   const nx = camera.position.x + vx * dt;
   const nz = camera.position.z + vz * dt;
-  const okGX = sceneGroundY(nx, camera.position.z) - curG;
-  const okGZ = sceneGroundY(camera.position.x, nz) - curG;
+  const okGX = surfGroundY(nx, camera.position.z, camera.position.y) - curG;
+  const okGZ = surfGroundY(camera.position.x, nz, camera.position.y) - curG;
   if (Math.abs(nx) < limX && (stuck || !walkBlocked(nx, camera.position.z)) && okGX <= maxUp && -okGX <= maxDn) camera.position.x = nx;
   if (Math.abs(nz - cz) < limZ && (stuck || !walkBlocked(camera.position.x, nz)) && okGZ <= maxUp && -okGZ <= maxDn) camera.position.z = nz;
 
@@ -11240,7 +11803,7 @@ function updateWalk(dt) {
   walk.bob += dt * (5.5 + spd2 * 0.55);
   const bobY = spd2 > 0.5 ? Math.sin(walk.bob) * 0.035 : 0;
   const bobRoll = spd2 > 0.5 ? Math.sin(walk.bob * 0.5) * 0.006 : 0;
-  const gy = sceneGroundY(camera.position.x, camera.position.z) + WALK_EYE + bobY;
+  const gy = surfGroundY(camera.position.x, camera.position.z, camera.position.y) + WALK_EYE + bobY;
   camera.position.y += (gy - camera.position.y) * Math.min(1, dt * 12);
   camera.rotation.set(walk.pitch, walk.yaw, bobRoll, 'YXZ');
 }
