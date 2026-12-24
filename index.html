@@ -10907,7 +10907,7 @@ function buildGardenNew() {
   const tileDbl = new THREE.MeshStandardMaterial({ color: 0x363c43, roughness: 0.7, metalness: 0.06, side: THREE.DoubleSide });
   const wood = new THREE.MeshStandardMaterial({ color: 0x5f3726, roughness: 0.86 });
   const woodL = new THREE.MeshStandardMaterial({ color: 0x7d4c33, roughness: 0.88 });
-  const stone = new THREE.MeshStandardMaterial({ color: 0x9c988c, roughness: 0.95 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x837e70, roughness: 0.98 });
   const stoneD = new THREE.MeshStandardMaterial({ color: 0x7d7a70, roughness: 0.96 });
   const rockM = new THREE.MeshStandardMaterial({ color: 0x8d8a80, roughness: 0.97 });
   const earth = new THREE.MeshStandardMaterial({ color: 0x4a4633, roughness: 1 });
@@ -11294,6 +11294,35 @@ function buildGardenNew() {
   }
   G.add(new THREE.Mesh(mergeGeometries(lotuses, false), petalM));
 
+  /* 池畔石桌石凳 */
+  for (const sp of [[-14, 2], [22, 12], [-20, -6]]) {
+    const tb = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.18, 12), stoneD);
+    tb.position.set(sp[0], 1.28, sp[1]);
+    tb.castShadow = true;
+    G.add(tb);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 0.9, 8), stoneD);
+    leg.position.set(sp[0], 0.82, sp[1]);
+    G.add(leg);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + 0.4;
+      const st2 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.42, 8), stoneD);
+      st2.position.set(sp[0] + Math.cos(a) * 2.1, 0.94, sp[1] + Math.sin(a) * 2.1);
+      G.add(st2);
+    }
+  }
+  /* 花坛 */
+  for (const fp of [[-24, 40], [26, 40], [-46, -40], [48, -42]]) {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.2, 0.9, 8), stone);
+    pot.position.set(fp[0], 0.85, fp[1]);
+    pot.castShadow = true;
+    G.add(pot);
+    const bush = new THREE.Mesh(jitterGeo(new THREE.IcosahedronGeometry(1.35, 1), 0.18), new THREE.MeshStandardMaterial({ color: 0x4f7a38, roughness: 0.95 }));
+    bush.position.set(fp[0], 2.2, fp[1]);
+    bush.scale.set(1, 0.7, 1);
+    bush.castShadow = true;
+    G.add(bush);
+  }
+
   /* 合批输出 */
   const stoneMesh = new THREE.Mesh(mergeGeometries(geos, false), stone);
   stoneMesh.castShadow = true;
@@ -11317,9 +11346,25 @@ function buildGardenNew() {
   return G;
 }
 const szRoot = buildGardenNew();
+const SZ_Y = szRoot.position.y;
+for (const sd of szLabelData) { sd.pos.y += SZ_Y; sd.cam.y += SZ_Y; sd.target.y += SZ_Y; }
 
 const XH_ANIM = [];
 const QT_ANIM = [];
+
+/* 通用：自然山丘 */
+function sceneHillGeo(r, hh) {
+  const g = new THREE.SphereGeometry(1, 15, 10);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const k = 1 + 0.17 * Math.sin(x * 5.1 + z * 3.7) + 0.11 * Math.cos(z * 6.2 - x * 2.3) + 0.06 * Math.sin(y * 7.3);
+    pos.setXYZ(i, x * k, y * k, z * k);
+  }
+  g.scale(r, hh * 0.55, r * 0.86);
+  g.computeVertexNormals();
+  return g;
+}
 
 /* 通用：多层八角塔 */
 function scenePagoda(G, cx, cz, y0, tiers, baseR, tierH, bodyM, eaveM, trimM) {
@@ -11426,14 +11471,20 @@ function sceneArch(G, cx, cz, span, width, ry, deckM) {
 /* 通用：柳树（垂枝） */
 function sceneWillow(tArr, lArr, x, z, h, y0) {
   tArr.push(new THREE.CylinderGeometry(0.15, 0.4, h, 7).translate(x, y0 + h / 2, z));
-  for (let i = 0; i < 62; i++) {
+  for (let i = 0; i < 3; i++) {
+    const c = new THREE.SphereGeometry(1.1 + Math.random() * 0.5, 8, 6);
+    c.scale(1, 0.62, 1);
+    c.translate(x + (Math.random() - 0.5) * 0.8, y0 + h + 0.3, z + (Math.random() - 0.5) * 0.8);
+    lArr.push(c);
+  }
+  for (let i = 0; i < 110; i++) {
     const a = Math.random() * Math.PI * 2;
-    const rr = 0.4 + Math.random() * 2.2;
-    const len = 1.3 + Math.random() * 2.4;
-    const g = new THREE.PlaneGeometry(0.2, len);
+    const rr = 0.5 + Math.random() * 2.6;
+    const len = 1.6 + Math.random() * 2.8;
+    const g = new THREE.PlaneGeometry(0.32, len);
     g.translate(0, -len / 2, 0);
     g.rotateY(a);
-    g.translate(x + Math.cos(a) * rr, y0 + h, z + Math.sin(a) * rr);
+    g.translate(x + Math.cos(a) * rr, y0 + h + 1.1, z + Math.sin(a) * rr);
     lArr.push(g);
   }
 }
@@ -11444,11 +11495,19 @@ function buildWestLake() {
   G.name = 'westLake';
   G.position.set(0, 0, -1150);
 
-  const lakeWater = M.water.clone();
-  lakeWater.color.set(0x2a6d78);
-  lakeWater.opacity = 0.9;
+  const lwN = M.water.normalMap.clone();
+  const lwB = M.water.bumpMap.clone();
+  lwN.repeat.set(30, 24); lwB.repeat.set(26, 20);
+  lwN.needsUpdate = true; lwB.needsUpdate = true;
+  const lakeWater = new THREE.MeshStandardMaterial({
+    color: 0x448f9c, roughness: 0.30, metalness: 0.10,
+    normalMap: lwN, normalScale: new THREE.Vector2(0.38, 0.38),
+    bumpMap: lwB, bumpScale: 0.25,
+    transparent: true, opacity: 0.985, side: THREE.DoubleSide
+  });
   lakeWater.userData = { water: true };
   (window.__extraWater = window.__extraWater || []).push(lakeWater);
+  (window.__waterTex = window.__waterTex || []).push(lwN, lwB);
 
   const grassM = new THREE.MeshStandardMaterial({ color: 0x5d7345, roughness: 1 });
   const earthM = new THREE.MeshStandardMaterial({ color: 0x6d6349, roughness: 1 });
@@ -11498,14 +11557,16 @@ function buildWestLake() {
   G.add(lake);
   const bedGeo = new THREE.ShapeGeometry(lakeShape, 24);
   bedGeo.rotateX(-Math.PI / 2);
-  const bed = new THREE.Mesh(bedGeo, darkM);
-  bed.position.y = 0.04;
+  const bed = new THREE.Mesh(bedGeo, new THREE.MeshStandardMaterial({ color: 0x33564f, roughness: 1 }));
+  bed.position.y = 0.06;
   G.add(bed);
   /* 湖岸石 */
-  for (let i = 0; i < 96; i++) {
-    const a = (i / 96) * Math.PI * 2;
+  for (let i = 0; i < 150; i++) {
+    const a = (i / 150) * Math.PI * 2 + Math.random() * 0.04;
     const rr = lakeR(a);
-    box(gStoneD, 3.4 + Math.random() * 1.2, 1.0, 1.6, Math.cos(a) * (RX * rr + 1.1), 0.45, Math.sin(a) * (RZ * rr + 1.1), -a);
+    const w = 1.6 + Math.random() * 1.8;
+    box(gStoneD, w, 0.55 + Math.random() * 0.4, 1.0 + Math.random() * 0.7,
+      Math.cos(a) * (RX * rr + 0.7), 0.5, Math.sin(a) * (RZ * rr + 0.7), -a);
   }
 
   /* 苏堤（纵贯西侧） */
@@ -11555,10 +11616,10 @@ function buildWestLake() {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, 1.2, 12), stoneD);
     st.position.set(tx, 1.4, tz);
     G.add(st);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 10), stoneM);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 10), stoneD);
     ball.position.set(tx, 3.1, tz);
     G.add(ball);
-    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.4, 1.5, 8), stoneM);
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.4, 1.5, 8), stoneD);
     tip.position.set(tx, 4.4, tz);
     G.add(tip);
   }
@@ -11595,12 +11656,12 @@ function buildWestLake() {
   scenePagoda(G, -40, -160, 12.6, 7, 3.5, 2.9, stoneM, eaveM, trimM);
 
   /* 远山 */
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2 + Math.random() * 0.16;
-    const rr = 330 + Math.random() * 90;
-    const hh = 26 + Math.random() * 48;
-    const h = new THREE.Mesh(new THREE.ConeGeometry(46 + Math.random() * 36, hh, 9), farM);
-    h.position.set(Math.cos(a) * rr, hh * 0.44 - 4, Math.sin(a) * rr * 0.9);
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2 + Math.random() * 0.14;
+    const rr = 300 + Math.random() * 110;
+    const hh = 26 + Math.random() * 46;
+    const h = new THREE.Mesh(sceneHillGeo(52 + Math.random() * 44, hh), farM);
+    h.position.set(Math.cos(a) * rr, -hh * 0.05, Math.sin(a) * rr * 0.92);
     h.rotation.y = Math.random() * 3;
     G.add(h);
   }
@@ -11614,11 +11675,12 @@ function buildWestLake() {
   for (let x = -56; x <= 148; x += 17) {
     if (Math.abs(x - 34) < 12 || Math.abs(x - 132) < 10) continue;
     const y0 = 0.9;
-    const h = 3.4;
-    trunks.push(new THREE.CylinderGeometry(0.12, 0.3, h, 6).translate(x, y0 + h / 2, BAIZ + (x % 2 ? 3.4 : -3.4)));
-    for (let i = 0; i < 9; i++) {
-      const b = new THREE.IcosahedronGeometry(0.55 + Math.random() * 0.45, 0);
-      b.translate(x + (Math.random() - 0.5) * 2.2, y0 + h + Math.random() * 1.5, BAIZ + (x % 2 ? 3.4 : -3.4) + (Math.random() - 0.5) * 2.0);
+    const h = 4.2;
+    const pz0 = BAIZ + (x % 2 ? 4.2 : -4.2);
+    trunks.push(new THREE.CylinderGeometry(0.13, 0.36, h, 6).translate(x, y0 + h / 2, pz0));
+    for (let i = 0; i < 26; i++) {
+      const b = new THREE.IcosahedronGeometry(0.6 + Math.random() * 0.55, 0);
+      b.translate(x + (Math.random() - 0.5) * 3.2, y0 + h + Math.random() * 2.2, pz0 + (Math.random() - 0.5) * 3.0);
       blossoms.push(b);
     }
   }
@@ -11712,11 +11774,19 @@ function buildQiantang() {
   G.name = 'qiantang';
   G.position.set(-1150, 0, 0);
 
-  const riverM = M.water.clone();
-  riverM.color.set(0x2c6570);
-  riverM.opacity = 0.93;
+  const rwN = M.water.normalMap.clone();
+  const rwB = M.water.bumpMap.clone();
+  rwN.repeat.set(34, 16); rwB.repeat.set(30, 14);
+  rwN.needsUpdate = true; rwB.needsUpdate = true;
+  const riverM = new THREE.MeshStandardMaterial({
+    color: 0x3d8592, roughness: 0.32, metalness: 0.10,
+    normalMap: rwN, normalScale: new THREE.Vector2(0.36, 0.36),
+    bumpMap: rwB, bumpScale: 0.24,
+    transparent: true, opacity: 0.985, side: THREE.DoubleSide
+  });
   riverM.userData = { water: true };
   (window.__extraWater = window.__extraWater || []).push(riverM);
+  (window.__waterTex = window.__waterTex || []).push(rwN, rwB);
 
   const grassM = new THREE.MeshStandardMaterial({ color: 0x5a6f44, roughness: 1 });
   const earthM = new THREE.MeshStandardMaterial({ color: 0x6a6149, roughness: 1 });
@@ -11739,10 +11809,10 @@ function buildQiantang() {
   };
 
   /* 两岸大地 */
-  box(gEarth, 820, 2, 340, 0, -1.2, -330);
-  box(gEarth, 820, 2, 340, 0, -1.2, 330);
-  box(gGrass, 800, 0.5, 310, 0, -0.1, -335);
-  box(gGrass, 800, 0.5, 310, 0, -0.1, 335);
+  box(gEarth, 820, 2, 380, 0, -1.2, -330);
+  box(gEarth, 820, 2, 380, 0, -1.2, 330);
+  box(gGrass, 800, 0.5, 348, 0, -0.1, -323.5);
+  box(gGrass, 800, 0.5, 348, 0, -0.1, 323.5);
 
   /* 江面 */
   const river = new THREE.Mesh(new THREE.PlaneGeometry(760, 262), riverM);
@@ -11750,23 +11820,23 @@ function buildQiantang() {
   river.position.y = 0.4;
   river.userData.noWalk = true;
   G.add(river);
-  const riverBed = new THREE.Mesh(new THREE.PlaneGeometry(760, 262), new THREE.MeshStandardMaterial({ color: 0x2a3a34, roughness: 1 }));
+  const riverBed = new THREE.Mesh(new THREE.PlaneGeometry(760, 262), new THREE.MeshStandardMaterial({ color: 0x2f5049, roughness: 1 }));
   riverBed.rotation.x = -Math.PI / 2;
   riverBed.position.y = 0.05;
   G.add(riverBed);
 
   /* 海塘 */
   for (const s of [-1, 1]) {
-    box(gStone, 780, 3.0, 10, 0, 1.4, s * 134);
-    box(gStoneD, 790, 1.0, 15, 0, 0.3, s * 138);
-    for (let x = -380; x <= 380; x += 13) {
-      box(gStone, 1.1, 3.6, 1.1, x, 1.8, s * 129.4);
+    box(gStone, 780, 2.2, 9, 0, 0.9, s * 134);
+    box(gStoneD, 800, 1.4, 20, 0, 0.2, s * 140);
+    for (let x = -380; x <= 380; x += 11) {
+      box(gStone, 0.9, 2.7, 0.9, x, 1.25, s * 129.6);
     }
     /* 步道栏杆 */
     for (let x = -360; x <= 360; x += 24) {
-      box(gWood, 0.24, 1.1, 0.24, x, 3.4, s * 142);
+      box(gWood, 0.2, 1.0, 0.2, x, 2.6, s * 141);
     }
-    box(gWood, 740, 0.16, 0.16, 0, 3.9, s * 142);
+    box(gWood, 740, 0.14, 0.14, 0, 3.1, s * 141);
   }
 
   /* 钱塘江大桥（沿 Z 跨江） */
@@ -11807,15 +11877,13 @@ function buildQiantang() {
     G.add(p);
     box(gStoneD, 9, 1.4, 9, 0, 0.8, z);
   }
-  /* 引桥 */
+  /* 引桥：实体路基 + 逐级放坡 */
   for (const s of [-1, 1]) {
-    const ramp = new THREE.Mesh(new THREE.BoxGeometry(BW, 0.7, 52), steelDark);
-    ramp.position.set(0, DECK_Y * 0.5 + 1.2, s * 184);
-    ramp.rotation.x = s * 0.31;
-    ramp.castShadow = true;
-    G.add(ramp);
-    for (let k = 1; k < 4; k++) {
-      box(gStoneD, 4, DECK_Y * 0.5 + 0.2, 4, 0, (DECK_Y * 0.5) * 0.5, s * (162 + k * 12));
+    const steps = [[158, 15.4, 20], [176, 10.6, 22], [196, 5.6, 24], [218, 2.2, 26]];
+    for (let k = 0; k < steps.length; k++) {
+      const st = steps[k];
+      box(gStoneD, BW + 4 + k * 2.5, st[1], st[2], 0, st[1] / 2, s * st[0]);
+      box(gGrass, BW + 5 + k * 2.5, 0.5, st[2] + 0.4, 0, st[1] + 0.15, s * st[0]);
     }
   }
 
@@ -11834,13 +11902,13 @@ function buildQiantang() {
   }
 
   /* 远山 */
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 26; i++) {
     const s = i % 2 ? 1 : -1;
-    const x = -390 + (i % 11) * 78 + Math.random() * 30;
-    const z = s * (300 + Math.random() * 90);
-    const hh = 30 + Math.random() * 52;
-    const h = new THREE.Mesh(new THREE.ConeGeometry(52 + Math.random() * 40, hh, 9), farM);
-    h.position.set(x, hh * 0.44 - 4, z);
+    const x = -400 + (i % 13) * 66 + Math.random() * 26;
+    const z = s * (300 + Math.random() * 100);
+    const hh = 30 + Math.random() * 50;
+    const h = new THREE.Mesh(sceneHillGeo(56 + Math.random() * 42, hh), farM);
+    h.position.set(x, -hh * 0.05, z);
     h.rotation.y = Math.random() * 3;
     G.add(h);
   }
@@ -11882,29 +11950,37 @@ function buildQiantang() {
     return tx;
   })(), false);
   const foamM = new THREE.MeshBasicMaterial({
-    map: foamTex, transparent: true, opacity: 0.92, depthWrite: false,
-    side: THREE.DoubleSide, color: 0xf4fbff
+    color: 0xffffff, alphaMap: foamTex, transparent: true, opacity: 0.95,
+    depthWrite: false, side: THREE.DoubleSide
   });
-  for (let k = 0; k < 2; k++) {
+  const crestM = new THREE.MeshBasicMaterial({
+    color: 0xe4f2f9, side: THREE.DoubleSide
+  });
+  for (let k = 0; k < 3; k++) {
     const tide = new THREE.Group();
-    const crest = new THREE.Mesh(new THREE.BoxGeometry(7 - k * 2, 3.0 - k, 246 - k * 40), foamM);
-    crest.position.set(0, 1.9, 0);
-    tide.add(crest);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(26 - k * 8, 246 - k * 40), foamM);
+    const sc = 1 - k * 0.12;
+    const len = 250 - k * 10;
+    const core = new THREE.Mesh(new THREE.BoxGeometry(10 * sc, 4.0 * sc, len), crestM);
+    core.position.set(0, 1.6, 0);
+    tide.add(core);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(len, 5.2 * sc), foamM);
+    face.rotation.y = Math.PI / 2;
+    face.position.set(5.2 * sc, 2.6, 0);
+    tide.add(face);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(56, len), foamM);
     back.rotation.x = -Math.PI / 2;
-    back.rotation.z = 0;
-    back.position.set(-12, 0.75, 0);
+    back.position.set(-30, 0.62, 0);
     tide.add(back);
     const spray = [];
-    for (let i = 0; i < 90; i++) {
-      const sg = new THREE.SphereGeometry(0.25 + Math.random() * 0.7, 5, 4);
-      sg.translate((Math.random() - 0.5) * 5, 2.3 + Math.random() * 2.4, (Math.random() - 0.5) * (240 - k * 40));
+    for (let i = 0; i < 130; i++) {
+      const sg = new THREE.SphereGeometry(0.2 + Math.random() * 0.8, 5, 4);
+      sg.translate((Math.random() - 0.2) * 9, 3.4 + Math.random() * 3.0, (Math.random() - 0.5) * len);
       spray.push(sg);
     }
     tide.add(new THREE.Mesh(mergeGeometries(spray, false), foamM));
     tide.position.set(-320, 0.35, 0);
     G.add(tide);
-    QT_ANIM.push({ kind: 'tide', g: tide, spd: 26 + k * 9, off: k * 260 });
+    QT_ANIM.push({ kind: 'tide', g: tide, spd: 16 + k * 7, off: k * 228 });
   }
 
   /* 货船 */
@@ -11959,12 +12035,12 @@ const YM_NODES = scene.children.filter(function (c) {
 const GG_HOME_POS = new THREE.Vector3(168, 124, GG_POS.z + 402);
 const GG_HOME_TARGET = new THREE.Vector3(8, 36, GG_POS.z + 138);
 
-const SZ_HOME_POS = new THREE.Vector3(268 + 58, 40, -232 + 96);
-const SZ_HOME_TARGET = new THREE.Vector3(268, 8, -232 - 6);
-const XH_HOME_POS = new THREE.Vector3(0, 82, -1150 + 238);
-const XH_HOME_TARGET = new THREE.Vector3(0, 6, -1176);
-const QT_HOME_POS = new THREE.Vector3(-1150 + 214, 62, 252);
-const QT_HOME_TARGET = new THREE.Vector3(-1158, 16, -8);
+const SZ_HOME_POS = new THREE.Vector3(268 + 44, SZ_Y + 11, -232 + 34);
+const SZ_HOME_TARGET = new THREE.Vector3(268 - 12, SZ_Y + 3.2, -232 - 10);
+const XH_HOME_POS = new THREE.Vector3(0, 60, -1150 + 206);
+const XH_HOME_TARGET = new THREE.Vector3(0, 5, -1172);
+const QT_HOME_POS = new THREE.Vector3(-1150 + 186, 48, 226);
+const QT_HOME_TARGET = new THREE.Vector3(-1160, 14, -6);
 
 const SCENE_ORDER = ['ym', 'gg', 'sz', 'xh', 'qt'];
 const SCENE_META = {
@@ -12068,6 +12144,8 @@ function applySceneVisibility() {
   xhRoot.visible = sc === 'xh';
   qtRoot.visible = sc === 'qt';
   for (let i = 0; i < YM_NODES.length; i++) YM_NODES[i].visible = sc === 'ym';
+  ground.visible = (sc === 'ym' || sc === 'sz');
+  skirt.visible = true;
   flock.visible = sc === 'ym';
   btnScene.textContent = '切换 · ' + SCENE_META[nextScene(sc)].label;
   applySceneText();
@@ -12686,6 +12764,13 @@ function animate() {
 
   labelTick++;
   if (labelTick % 2 === 0) updateLabels();
+  if (window.__waterTex) {
+    for (let wi = 0; wi < window.__waterTex.length; wi++) {
+      const tx = window.__waterTex[wi];
+      tx.offset.x = (t * 0.021) % 1;
+      tx.offset.y = (t * 0.013) % 1;
+    }
+  }
   if (M.water.normalMap) {
     M.water.normalMap.offset.x = (t * 0.021) % 1;
     M.water.normalMap.offset.y = (t * 0.013) % 1;
