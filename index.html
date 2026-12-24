@@ -5726,19 +5726,20 @@ function makeSwan(scale) {
   g.add(tail);
 
   g.add(wildTube([
-    [0, 0.36, 0.30],
+    [0, 0.32, 0.24],
     [0, 0.50, 0.38],
-    [0, 0.62, 0.42]
-  ], 0.088, WILD.swan, 12, 12));
+    [0, 0.68, 0.45],
+    [0, 0.84, 0.44]
+  ], 0.094, WILD.swan, 14, 12));
   g.add(wildTube([
-    [0, 0.60, 0.42],
-    [0, 0.76, 0.44],
-    [0, 0.90, 0.40],
-    [0, 0.96, 0.34]
-  ], 0.056, WILD.swan, 18, 10));
+    [0, 0.82, 0.44],
+    [0, 0.98, 0.43],
+    [0, 1.09, 0.37],
+    [0, 1.15, 0.29]
+  ], 0.058, WILD.swan, 18, 12));
 
   const headGrp = new THREE.Group();
-  headGrp.position.set(0, 0.96, 0.34);
+  headGrp.position.set(0, 1.15, 0.29);
   g.add(headGrp);
   g.userData.head = headGrp;
 
@@ -5746,7 +5747,7 @@ function makeSwan(scale) {
   head.position.set(0, 0.015, 0.04);
   headGrp.add(head);
   const bill = new THREE.Mesh(new THREE.ConeGeometry(0.040, 0.20, 10), WILD.beak);
-  bill.rotation.x = Math.PI / 2;
+  bill.rotation.x = Math.PI / 2 + 0.14;
   bill.position.set(0, -0.005, 0.19);
   bill.scale.set(1, 1, 0.62);
   bill.castShadow = true;
@@ -6073,7 +6074,7 @@ function buildWildlife() {
     sw.position.set(lake.x + Math.cos(a) * r, lake.y - 0.16, lake.z + Math.sin(a) * r);
     sw.rotation.y = -a + Math.PI * 0.5;
     wildRoot.add(sw);
-    WILD_MOVERS.push({ obj: sw, kind: 'swim', cx: lake.x, cz: lake.z, r: r, a: a, spd: 0.055 + i * 0.012, y: lake.y - 0.16, bob: 0.035 });
+    const swSh = wildContactShadow(0.95 * (1.08 + i * 0.07)); swSh.position.set(sw.position.x, lake.y + 0.02, sw.position.z); wildRoot.add(swSh); WILD_MOVERS.push({ obj: sw, kind: 'swim', cx: lake.x, cz: lake.z, r: r, a: a, spd: 0.055 + i * 0.012, y: lake.y - 0.16, bob: 0.035, sh: swSh });
   }
 
   for (let i = 0; i < 4; i++) {
@@ -6083,7 +6084,7 @@ function buildWildlife() {
     dk.position.set(lake.x + Math.cos(a) * r, lake.y - 0.12, lake.z + Math.sin(a) * r);
     dk.rotation.y = -a + Math.PI * 0.5;
     wildRoot.add(dk);
-    WILD_MOVERS.push({ obj: dk, kind: 'swim', cx: lake.x, cz: lake.z, r: r, a: a, spd: 0.075 + i * 0.01, y: lake.y - 0.12, bob: 0.028 });
+    const dkSh = wildContactShadow(0.72 * (0.9 + (i % 3) * 0.08)); dkSh.position.set(dk.position.x, lake.y + 0.02, dk.position.z); wildRoot.add(dkSh); WILD_MOVERS.push({ obj: dk, kind: 'swim', cx: lake.x, cz: lake.z, r: r, a: a, spd: 0.075 + i * 0.01, y: lake.y - 0.12, bob: 0.028, sh: dkSh });
   }
 
   for (let i = 0; i < 2; i++) {
@@ -6324,6 +6325,7 @@ function updateWaterLife(dt, t) {
       o.position.y = m.y + Math.sin(t * 1.4 + m.a * 3) * m.bob;
       o.rotation.y = -m.a + Math.PI * 0.5;
       o.rotation.z = Math.sin(t * 1.1 + m.a * 2) * 0.045;
+      if (m.sh) { m.sh.position.x = o.position.x; m.sh.position.z = o.position.z; }
       const hd0 = o.userData.head;
       if (hd0) hd0.rotation.x = Math.sin(t * 0.9 + m.a * 4) * 0.07;
     } else if (m.kind === 'idle') {
