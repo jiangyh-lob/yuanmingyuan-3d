@@ -1033,9 +1033,9 @@ const M = {
   woodDark: new THREE.MeshStandardMaterial({ color: 0x6b2f21, roughness: 0.75 }),
   glass: new THREE.MeshStandardMaterial({ color: 0x1c2329, roughness: 0.35, metalness: 0.4 }),
   water: new THREE.MeshPhysicalMaterial({
-    color: 0x123842, roughness: 0.16, metalness: 0.0,
+    color: 0x0f3740, roughness: 0.09, metalness: 0.05,
     transparent: true, opacity: 0.94, side: THREE.DoubleSide,
-    clearcoat: 1.0, clearcoatRoughness: 0.12, envMapIntensity: 0.5
+    clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 0.92
   }),
   trunk: new THREE.MeshStandardMaterial({
     color: 0x4b4136, roughness: 0.98,
@@ -5478,14 +5478,22 @@ function wildContactShadow(radius) {
   return m;
 }
 
+const WILD_TEX = {
+  fur: wildNoiseTex(0x8a5d36, 0.26, 128, true),
+  furDark: wildNoiseTex(0x6d4f30, 0.24, 128, true),
+  furLight: wildNoiseTex(0xe4d8bd, 0.16, 128, true),
+  antler: wildNoiseTex(0xc9b391, 0.16, 96, false),
+  white: wildNoiseTex(0xf7f5ef, 0.07, 96, true),
+  grey: wildNoiseTex(0xcfcfc9, 0.10, 96, true)
+};
 const WILD = {
-  fur: new THREE.MeshStandardMaterial({ color: 0x9a7447, roughness: 0.92 }),
-  furDark: new THREE.MeshStandardMaterial({ color: 0x6d4f30, roughness: 0.93 }),
-  furLight: new THREE.MeshStandardMaterial({ color: 0xd8c7a6, roughness: 0.94 }),
-  antler: new THREE.MeshStandardMaterial({ color: 0xc9b391, roughness: 0.78 }),
+  fur: new THREE.MeshStandardMaterial({ map: WILD_TEX.fur, bumpMap: WILD_TEX.fur, bumpScale: 0.012, roughness: 0.94 }),
+  furDark: new THREE.MeshStandardMaterial({ map: WILD_TEX.furDark, bumpMap: WILD_TEX.furDark, bumpScale: 0.012, roughness: 0.95 }),
+  furLight: new THREE.MeshStandardMaterial({ map: WILD_TEX.furLight, bumpMap: WILD_TEX.furLight, bumpScale: 0.010, roughness: 0.95 }),
+  antler: new THREE.MeshStandardMaterial({ map: WILD_TEX.antler, bumpMap: WILD_TEX.antler, bumpScale: 0.010, roughness: 0.8 }),
   hoof: new THREE.MeshStandardMaterial({ color: 0x2b241d, roughness: 0.65 }),
-  white: new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.62 }),
-  featherGrey: new THREE.MeshStandardMaterial({ color: 0xcfcfc9, roughness: 0.7 }),
+  white: new THREE.MeshStandardMaterial({ map: WILD_TEX.white, bumpMap: WILD_TEX.white, bumpScale: 0.006, roughness: 0.6 }),
+  featherGrey: new THREE.MeshStandardMaterial({ map: WILD_TEX.grey, bumpMap: WILD_TEX.grey, bumpScale: 0.008, roughness: 0.72 }),
   black: new THREE.MeshStandardMaterial({ color: 0x201f1e, roughness: 0.6 }),
   beak: new THREE.MeshStandardMaterial({ color: 0xe09b2b, roughness: 0.5 }),
   beakPink: new THREE.MeshStandardMaterial({ color: 0xd96a4a, roughness: 0.55 }),
@@ -6043,6 +6051,14 @@ function addWild(obj, x, z, ry, yOff) {
   obj.position.set(x, terrainY(x, z) + (yOff || 0), z);
   if (ry) obj.rotation.y = ry;
   wildRoot.add(obj);
+  if ((yOff || 0) > -0.4) {
+    obj.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(obj);
+    const r = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.42;
+    const sh = wildContactShadow(Math.max(0.32, r));
+    sh.position.set(x, terrainY(x, z) + 0.035, z);
+    wildRoot.add(sh);
+  }
   return obj;
 }
 
@@ -6152,7 +6168,33 @@ function buildWildlife() {
 
 function buildFlora() {
   const lake = { x: 62, z: 24, y: 0.44, r: 43 };
-  const padMat = new THREE.MeshStandardMaterial({ color: 0x4c7a44, roughness: 0.68, side: THREE.DoubleSide });
+  const padCv = document.createElement('canvas');
+  padCv.width = padCv.height = 128;
+  const pctx = padCv.getContext('2d');
+  pctx.fillStyle = '#33582f';
+  pctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 900; i++) {
+    const px = Math.random() * 128, py = Math.random() * 128;
+    pctx.fillStyle = Math.random() > 0.5 ? 'rgba(104,150,84,0.26)' : 'rgba(24,52,24,0.28)';
+    pctx.beginPath();
+    pctx.arc(px, py, 1.5 + Math.random() * 5, 0, Math.PI * 2);
+    pctx.fill();
+  }
+  pctx.translate(64, 64);
+  pctx.strokeStyle = 'rgba(132,178,108,0.30)';
+  for (let i = 0; i < 22; i++) {
+    pctx.save();
+    pctx.rotate((i / 22) * Math.PI * 2);
+    pctx.beginPath();
+    pctx.moveTo(0, 0);
+    pctx.lineTo(62, 0);
+    pctx.lineWidth = 0.9;
+    pctx.stroke();
+    pctx.restore();
+  }
+  const padTex = new THREE.CanvasTexture(padCv);
+  padTex.wrapS = padTex.wrapT = THREE.ClampToEdgeWrapping;
+  const padMat = new THREE.MeshStandardMaterial({ color: 0xa9cf92, map: padTex, bumpMap: padTex, bumpScale: 0.02, roughness: 0.74, side: THREE.DoubleSide });
   const padGeos = [];
   for (let i = 0; i < 220; i++) {
     const a = Math.random() * Math.PI * 2;
@@ -6160,8 +6202,15 @@ function buildFlora() {
     const x = lake.x + Math.cos(a) * r;
     const z = lake.z + Math.sin(a) * r;
     const rad = 0.38 + Math.random() * 0.42;
-    const geo = new THREE.CircleGeometry(rad, 10);
+    const geo = new THREE.CircleGeometry(rad, 20, 0.22, Math.PI * 2 - 0.46);
     geo.rotateX(-Math.PI / 2);
+    const pa = geo.attributes.position;
+    for (let vi = 0; vi < pa.count; vi++) {
+      const px = pa.getX(vi), pz = pa.getZ(vi);
+      const rr = Math.min(1, Math.sqrt(px * px + pz * pz) / rad);
+      pa.setY(vi, pa.getY(vi) + rr * rr * 0.085);
+    }
+    geo.computeVertexNormals();
     geo.rotateY(Math.random() * Math.PI * 2);
     geo.translate(x, lake.y + 0.06 + Math.random() * 0.05, z);
     padGeos.push(geo);
