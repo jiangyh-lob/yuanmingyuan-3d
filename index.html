@@ -115,15 +115,6 @@
     right: 20px; top: 18px; padding: 10px 14px; font-size: 11px; line-height: 1.8;
     color: rgba(255, 255, 255, 0.48); text-align: right;
   }
-  #cleanhint {
-    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
-    font-size: 11px; letter-spacing: 2px; color: rgba(255, 255, 255, 0.45);
-    background: rgba(14, 19, 26, 0.42); padding: 6px 15px; border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(4px);
-    opacity: 0; pointer-events: none; transition: opacity 0.45s; z-index: 7;
-    white-space: nowrap;
-  }
-  body.clean #cleanhint { opacity: 1; }
   body.clean #title, body.clean #legend, body.clean #hint, body.clean #tour,
   body.clean #controls, body.clean #walkhint, body.clean .label,
   body.clean #shichenChip {
@@ -175,8 +166,6 @@
   <button id="btnClean" title="隐藏全部界面（快捷键 H）">清屏</button>
 </div>
 
-<div id="cleanhint">H 退出清屏</div>
-
 <div id="loading">正在雕琢石构…</div>
 
 <script>
@@ -221,7 +210,7 @@ const mergeGeometries = THREE.mergeGeometries;
 const app = document.getElementById('app');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1179,8 +1168,50 @@ const waterBump = canvasTexture((function () {
   tx.repeat.set(5, 5);
   return tx;
 })(), false);
+
+const waterNormal = canvasTexture((function () {
+  const S = 256;
+  const f = fbmField(S, 4, 4);
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const cx = cv.getContext('2d');
+  const im = cx.createImageData(S, S);
+  const TAU = Math.PI * 2;
+  function hgt(x, y) {
+    const u = (x / S) * TAU;
+    const v = (y / S) * TAU;
+    const fv = f[((y % S) + S) % S * S + (((x % S) + S) % S)];
+    return 0.30 * Math.sin(3 * u + 2 * v)
+      + 0.20 * Math.sin(5 * u - 3 * v + 1.7)
+      + 0.13 * Math.sin(9 * u + 7 * v + 0.6)
+      + 0.42 * fv;
+  }
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const dx = (hgt(x + 1, y) - hgt(x - 1, y)) * 2.4;
+      const dy = (hgt(x, y + 1) - hgt(x, y - 1)) * 2.4;
+      const len = Math.sqrt(dx * dx + dy * dy + 1);
+      const i = (y * S + x) * 4;
+      im.data[i] = Math.round(((-dx / len * 0.5 + 0.5)) * 255);
+      im.data[i + 1] = Math.round(((-dy / len * 0.5 + 0.5)) * 255);
+      im.data[i + 2] = Math.round(((1 / len * 0.5 + 0.5)) * 255);
+      im.data[i + 3] = 255;
+    }
+  }
+  cx.putImageData(im, 0, 0);
+  const tx = canvasTexture(cv, false);
+  tx.repeat.set(7, 7);
+  return tx;
+})(), false);
+
 M.water.bumpMap = waterBump;
 M.water.bumpScale = 0.45;
+M.water.normalMap = waterNormal;
+M.water.normalScale = new THREE.Vector2(0.62, 0.62);
+M.water.roughness = 0.11;
+M.water.clearcoatRoughness = 0.06;
+M.water.opacity = 0.92;
+M.water.envMapIntensity = 0.95;
 M.marble.envMapIntensity = 0.34;
 M.glass.envMapIntensity = 1.0;
 fluteRough.envMapIntensity = 0.32;
@@ -5389,6 +5420,488 @@ aoDecal(62, 24, 17, 17, 0, 0.34);
 aoDecal(0, -41, 17, 17, 0, 0.34);
 scatterTrees();
 mergeStaticMeshes();
+
+/* ================================================================ 圆明园生灵（鹿 · 天鹅 · 野鸭 · 丹顶鹤 · 兔 · 松鼠 · 蝴蝶 · 喜鹊） */
+const WILD = {
+  fur: new THREE.MeshStandardMaterial({ color: 0x9a7447, roughness: 0.92 }),
+  furDark: new THREE.MeshStandardMaterial({ color: 0x6d4f30, roughness: 0.93 }),
+  furLight: new THREE.MeshStandardMaterial({ color: 0xd8c7a6, roughness: 0.94 }),
+  antler: new THREE.MeshStandardMaterial({ color: 0xc9b391, roughness: 0.78 }),
+  hoof: new THREE.MeshStandardMaterial({ color: 0x2b241d, roughness: 0.65 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.62 }),
+  featherGrey: new THREE.MeshStandardMaterial({ color: 0xcfcfc9, roughness: 0.7 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x201f1e, roughness: 0.6 }),
+  beak: new THREE.MeshStandardMaterial({ color: 0xe09b2b, roughness: 0.5 }),
+  beakPink: new THREE.MeshStandardMaterial({ color: 0xd96a4a, roughness: 0.55 }),
+  crown: new THREE.MeshStandardMaterial({ color: 0xc22f1e, roughness: 0.45 }),
+  eye: new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.35 }),
+  wingOrange: new THREE.MeshStandardMaterial({ color: 0xd97b23, roughness: 0.7 }),
+  wingBlue: new THREE.MeshStandardMaterial({ color: 0x2f5f9c, roughness: 0.62 }),
+  butterflyA: new THREE.MeshStandardMaterial({ color: 0xe8b23a, roughness: 0.55, side: THREE.DoubleSide }),
+  butterflyB: new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.55, side: THREE.DoubleSide }),
+  butterflyC: new THREE.MeshStandardMaterial({ color: 0x8c6fc4, roughness: 0.55, side: THREE.DoubleSide })
+};
+
+const wildRoot = new THREE.Group();
+wildRoot.name = 'wildlife';
+scene.add(wildRoot);
+const WILD_MOVERS = [];
+
+function wildSphere(r, sx, sy, sz, mat, segW, segH) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, segW || 12, segH || 9), mat);
+  m.scale.set(sx, sy, sz);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+function wildLimb(rTop, rBot, len, mat) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 8, 1), mat);
+  m.castShadow = true;
+  return m;
+}
+
+function makeDeer(scale, antlers, furMat) {
+  const g = new THREE.Group();
+  const s = scale || 1;
+  const fur = furMat || WILD.fur;
+
+  const body = wildSphere(0.34, 0.66, 0.78, 1.55, fur, 14, 10);
+  body.position.set(0, 1.02, 0);
+  g.add(body);
+  const shoulder = wildSphere(0.24, 0.85, 1.0, 0.85, fur, 10, 8);
+  shoulder.position.set(0, 1.08, 0.42);
+  g.add(shoulder);
+  const rump = wildSphere(0.22, 0.88, 0.95, 0.9, fur, 10, 8);
+  rump.position.set(0, 1.02, -0.46);
+  g.add(rump);
+
+  for (const sx of [-1, 1]) {
+    for (const sz of [0.4, -0.4]) {
+      const thigh = wildSphere(0.10, 0.9, 1.35, 0.9, fur, 8, 6);
+      thigh.position.set(sx * 0.17, 0.86, sz);
+      g.add(thigh);
+      const leg = wildLimb(0.042, 0.055, 0.72, fur);
+      leg.position.set(sx * 0.18, 0.39, sz);
+      g.add(leg);
+      const hoof = wildLimb(0.045, 0.05, 0.10, WILD.hoof);
+      hoof.position.set(sx * 0.18, 0.05, sz);
+      g.add(hoof);
+    }
+  }
+
+  const neck = wildLimb(0.115, 0.155, 0.62, fur);
+  neck.position.set(0, 1.46, 0.52);
+  neck.rotation.x = 0.42;
+  g.add(neck);
+
+  const head = wildSphere(0.115, 0.85, 0.95, 1.35, fur, 10, 8);
+  head.position.set(0, 1.76, 0.78);
+  g.add(head);
+  const muzzle = wildSphere(0.062, 0.9, 0.8, 1.2, WILD.furDark, 8, 6);
+  muzzle.position.set(0, 1.72, 0.90);
+  g.add(muzzle);
+
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.17, 6), fur);
+    ear.position.set(sx * 0.10, 1.86, 0.72);
+    ear.rotation.set(0.1, 0, sx * 0.75);
+    ear.castShadow = true;
+    g.add(ear);
+    const eye = wildSphere(0.020, 1, 1, 1, WILD.eye, 6, 5);
+    eye.position.set(sx * 0.072, 1.79, 0.87);
+    g.add(eye);
+  }
+  const nose = wildSphere(0.028, 1.2, 0.9, 1, WILD.black, 6, 5);
+  nose.position.set(0, 1.71, 0.98);
+  g.add(nose);
+
+  if (antlers) {
+    for (const sx of [-1, 1]) {
+      const beam = wildLimb(0.022, 0.038, 0.46, WILD.antler);
+      beam.position.set(sx * 0.075, 1.99, 0.70);
+      beam.rotation.set(-0.28, 0, sx * 0.46);
+      g.add(beam);
+      for (let b = 0; b < 3; b++) {
+        const tine = wildLimb(0.008, 0.020, 0.24 - b * 0.03, WILD.antler);
+        tine.position.set(sx * (0.16 + b * 0.028), 2.08 + b * 0.085, 0.62 - b * 0.03);
+        tine.rotation.set(-0.55 + b * 0.18, 0, sx * (0.85 - b * 0.14));
+        g.add(tine);
+      }
+      const tip = wildLimb(0.006, 0.014, 0.18, WILD.antler);
+      tip.position.set(sx * 0.18, 2.30, 0.52);
+      tip.rotation.set(-0.95, 0, sx * 0.30);
+      g.add(tip);
+    }
+  }
+
+  const tail = wildSphere(0.075, 0.7, 1.1, 0.7, WILD.furLight, 8, 6);
+  tail.position.set(0, 1.16, -0.86);
+  g.add(tail);
+
+  g.scale.setScalar(s);
+  return g;
+}
+
+function makeSwan(scale) {
+  const g = new THREE.Group();
+  const s = scale || 1;
+  const body = wildSphere(0.30, 0.9, 0.78, 1.5, WILD.white, 14, 10);
+  body.position.set(0, 0.26, 0);
+  g.add(body);
+  const back = wildSphere(0.24, 1.0, 0.55, 1.25, WILD.white, 12, 8);
+  back.position.set(0, 0.40, 0.02);
+  g.add(back);
+
+  const neck1 = wildLimb(0.075, 0.10, 0.30, WILD.white);
+  neck1.position.set(0, 0.55, 0.30);
+  neck1.rotation.x = -0.25;
+  g.add(neck1);
+  const neck2 = wildLimb(0.060, 0.075, 0.28, WILD.white);
+  neck2.position.set(0, 0.78, 0.36);
+  neck2.rotation.x = 0.18;
+  g.add(neck2);
+
+  const head = wildSphere(0.088, 0.85, 0.9, 1.25, WILD.white, 10, 8);
+  head.position.set(0, 0.95, 0.40);
+  g.add(head);
+  const bill = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.20, 8), WILD.beak);
+  bill.rotation.x = Math.PI / 2;
+  bill.position.set(0, 0.94, 0.53);
+  bill.castShadow = true;
+  g.add(bill);
+  const knob = wildSphere(0.032, 1, 0.85, 1, WILD.black, 8, 6);
+  knob.position.set(0, 1.00, 0.46);
+  g.add(knob);
+
+  for (const sx of [-1, 1]) {
+    const wing = wildSphere(0.20, 0.42, 0.55, 1.15, WILD.white, 10, 8);
+    wing.position.set(sx * 0.20, 0.44, -0.02);
+    wing.rotation.set(0, 0, sx * 0.32);
+    g.add(wing);
+    const eye = wildSphere(0.014, 1, 1, 1, WILD.eye, 6, 5);
+    eye.position.set(sx * 0.055, 0.965, 0.465);
+    g.add(eye);
+  }
+
+  const tail = wildSphere(0.10, 0.8, 0.5, 1.3, WILD.white, 8, 6);
+  tail.position.set(0, 0.36, -0.46);
+  tail.rotation.x = 0.32;
+  g.add(tail);
+
+  g.scale.setScalar(s);
+  return g;
+}
+
+function makeDuck(scale, male) {
+  const g = new THREE.Group();
+  const s = scale || 1;
+  const bodyMat = male ? WILD.furLight : WILD.featherGrey;
+  const body = wildSphere(0.20, 0.95, 0.85, 1.35, bodyMat, 12, 9);
+  body.position.set(0, 0.20, 0);
+  g.add(body);
+  const headMat = male ? new THREE.MeshStandardMaterial({ color: 0x2f6b45, roughness: 0.55 }) : WILD.furLight;
+  const neck = wildLimb(0.062, 0.085, 0.16, headMat);
+  neck.position.set(0, 0.33, 0.19);
+  neck.rotation.x = -0.18;
+  g.add(neck);
+  const head = wildSphere(0.088, 0.9, 0.9, 1.05, headMat, 10, 8);
+  head.position.set(0, 0.42, 0.23);
+  g.add(head);
+  const bill = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.14, 7), WILD.beak);
+  bill.rotation.x = Math.PI / 2;
+  bill.position.set(0, 0.405, 0.33);
+  bill.scale.set(1, 1, 0.72);
+  bill.castShadow = true;
+  g.add(bill);
+  for (const sx of [-1, 1]) {
+    const wing = wildSphere(0.13, 0.4, 0.5, 1.2, male ? WILD.wingOrange : WILD.featherGrey, 9, 7);
+    wing.position.set(sx * 0.14, 0.28, -0.02);
+    wing.rotation.z = sx * 0.42;
+    g.add(wing);
+    const eye = wildSphere(0.013, 1, 1, 1, WILD.eye, 6, 5);
+    eye.position.set(sx * 0.052, 0.435, 0.285);
+    g.add(eye);
+  }
+  const tail = wildSphere(0.075, 0.8, 0.45, 1.2, bodyMat, 8, 6);
+  tail.position.set(0, 0.24, -0.30);
+  tail.rotation.x = 0.4;
+  g.add(tail);
+  g.scale.setScalar(s);
+  return g;
+}
+
+function makeCrane(scale) {
+  const g = new THREE.Group();
+  const s = scale || 1;
+  for (const sx of [-1, 1]) {
+    const leg = wildLimb(0.026, 0.032, 1.05, WILD.black);
+    leg.position.set(sx * 0.075, 0.53, 0.02);
+    g.add(leg);
+    const foot = wildSphere(0.05, 1.4, 0.35, 1.2, WILD.black, 7, 5);
+    foot.position.set(sx * 0.075, 0.02, 0.07);
+    g.add(foot);
+  }
+  const body = wildSphere(0.22, 0.9, 0.8, 1.35, WILD.white, 12, 9);
+  body.position.set(0, 1.16, 0);
+  g.add(body);
+  const wingFold = wildSphere(0.16, 0.62, 0.62, 1.15, WILD.featherGrey, 10, 8);
+  wingFold.position.set(0, 1.24, -0.04);
+  g.add(wingFold);
+
+  const neck1 = wildLimb(0.042, 0.055, 0.34, WILD.white);
+  neck1.position.set(0, 1.36, 0.20);
+  neck1.rotation.x = -0.30;
+  g.add(neck1);
+  const neck2 = wildLimb(0.036, 0.044, 0.32, WILD.white);
+  neck2.position.set(0, 1.64, 0.28);
+  neck2.rotation.x = 0.12;
+  g.add(neck2);
+  const head = wildSphere(0.060, 0.85, 0.85, 1.15, WILD.white, 9, 7);
+  head.position.set(0, 1.79, 0.31);
+  g.add(head);
+  const crown = wildSphere(0.032, 1.1, 0.6, 1.1, WILD.crown, 8, 6);
+  crown.position.set(0, 1.83, 0.31);
+  g.add(crown);
+  const bill = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.19, 6), WILD.furDark);
+  bill.rotation.x = Math.PI / 2;
+  bill.position.set(0, 1.78, 0.42);
+  bill.castShadow = true;
+  g.add(bill);
+  for (const sx of [-1, 1]) {
+    const eye = wildSphere(0.010, 1, 1, 1, WILD.eye, 6, 5);
+    eye.position.set(sx * 0.036, 1.805, 0.345);
+    g.add(eye);
+  }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 7), WILD.black);
+  tail.rotation.x = -2.05;
+  tail.position.set(0, 1.16, -0.26);
+  tail.castShadow = true;
+  g.add(tail);
+  g.scale.setScalar(s);
+  return g;
+}
+
+function makeRabbit(scale) {
+  const g = new THREE.Group();
+  const s = scale || 1;
+  const body = wildSphere(0.16, 0.9, 0.95, 1.3, WILD.furLight, 10, 8);
+  body.position.set(0, 0.17, 0);
+  g.add(body);
+  const head = wildSphere(0.095, 0.95, 0.95, 1.05, WILD.furLight, 10, 8);
+  head.position.set(0, 0.30, 0.19);
+  g.add(head);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.036, 0.20, 4, 8) : new THREE.CylinderGeometry(0.036, 0.03, 0.26, 8), WILD.furLight);
+    ear.position.set(sx * 0.05, 0.44, 0.16);
+    ear.rotation.set(-0.18, 0, sx * 0.20);
+    ear.castShadow = true;
+    g.add(ear);
+    const eye = wildSphere(0.014, 1, 1, 1, WILD.eye, 6, 5);
+    eye.position.set(sx * 0.060, 0.315, 0.265);
+    g.add(eye);
+  }
+  const nose = wildSphere(0.018, 1.2, 0.9, 1, WILD.beakPink, 6, 5);
+  nose.position.set(0, 0.288, 0.283);
+  g.add(nose);
+  const tail = wildSphere(0.05, 1, 1, 1, WILD.white, 8, 6);
+  tail.position.set(0, 0.20, -0.21);
+  g.add(tail);
+  g.scale.setScalar(s);
+  return g;
+}
+
+function makeSquirrel(scale) {
+  const g = new THREE.Group();
+  const s = scale || 1;
+  const body = wildSphere(0.085, 0.85, 1.15, 0.9, WILD.furDark, 10, 8);
+  body.position.set(0, 0.14, 0);
+  g.add(body);
+  const head = wildSphere(0.062, 0.95, 1.0, 0.95, WILD.furDark, 9, 7);
+  head.position.set(0, 0.245, 0.055);
+  g.add(head);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.055, 6), WILD.furDark);
+    ear.position.set(sx * 0.035, 0.30, 0.045);
+    ear.castShadow = true;
+    g.add(ear);
+    const eye = wildSphere(0.012, 1, 1, 1, WILD.eye, 6, 5);
+    eye.position.set(sx * 0.040, 0.255, 0.10);
+    g.add(eye);
+  }
+  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.045, 8, 14, Math.PI * 1.35), WILD.furDark);
+  tail.position.set(0, 0.20, -0.13);
+  tail.rotation.set(0.4, 0, Math.PI * 0.5);
+  tail.castShadow = true;
+  g.add(tail);
+  g.scale.setScalar(s);
+  return g;
+}
+
+function makeButterfly(mat) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.07, 6), WILD.black);
+  body.rotation.x = Math.PI / 2;
+  g.add(body);
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    const wingShape = new THREE.Shape();
+    wingShape.moveTo(0, 0);
+    wingShape.bezierCurveTo(0.05, 0.05, 0.11, 0.02, 0.10, -0.04);
+    wingShape.bezierCurveTo(0.09, -0.08, 0.04, -0.07, 0, -0.02);
+    const geo = new THREE.ShapeGeometry(wingShape, 8);
+    const w = new THREE.Mesh(geo, mat);
+    w.position.set(sx * 0.004, 0.0, 0);
+    w.rotation.y = sx > 0 ? 0 : Math.PI;
+    w.scale.set(sx, 1, 1);
+    w.castShadow = false;
+    g.add(w);
+    wings.push(w);
+  }
+  g.userData.wings = wings;
+  return g;
+}
+
+function makeMagpie() {
+  const g = new THREE.Group();
+  const body = wildSphere(0.085, 0.85, 0.9, 1.4, WILD.black, 10, 8);
+  body.position.set(0, 0.16, 0);
+  g.add(body);
+  const belly = wildSphere(0.06, 0.9, 0.75, 1.1, WILD.white, 8, 6);
+  belly.position.set(0, 0.13, 0.03);
+  g.add(belly);
+  const head = wildSphere(0.055, 0.95, 0.95, 0.95, WILD.black, 9, 7);
+  head.position.set(0, 0.245, 0.14);
+  g.add(head);
+  const bill = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.075, 6), WILD.black);
+  bill.rotation.x = Math.PI / 2;
+  bill.position.set(0, 0.243, 0.205);
+  bill.castShadow = true;
+  g.add(bill);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.32, 6), WILD.black);
+  tail.rotation.x = -1.95;
+  tail.position.set(0, 0.19, -0.24);
+  tail.castShadow = true;
+  g.add(tail);
+  for (const sx of [-1, 1]) {
+    const wing = wildSphere(0.075, 0.35, 0.5, 1.15, WILD.black, 8, 6);
+    wing.position.set(sx * 0.085, 0.19, -0.01);
+    wing.rotation.z = sx * 0.55;
+    g.add(wing);
+    const eye = wildSphere(0.011, 1, 1, 1, WILD.eye, 6, 5);
+    eye.position.set(sx * 0.033, 0.253, 0.178);
+    g.add(eye);
+  }
+  return g;
+}
+
+function addWild(obj, x, z, ry, yOff) {
+  obj.position.set(x, terrainY(x, z) + (yOff || 0), z);
+  if (ry) obj.rotation.y = ry;
+  wildRoot.add(obj);
+  return obj;
+}
+
+function buildWildlife() {
+  const lake = { x: 62, z: 24, y: 0.42, r: 43 };
+
+  for (let i = 0; i < 3; i++) {
+    const a = 0.6 + i * 2.1;
+    const r = 13 + i * 4.5;
+    const sw = makeSwan(0.95 + i * 0.06);
+    sw.position.set(lake.x + Math.cos(a) * r, lake.y - 0.16, lake.z + Math.sin(a) * r);
+    sw.rotation.y = -a + Math.PI * 0.5;
+    wildRoot.add(sw);
+    WILD_MOVERS.push({ obj: sw, kind: 'swim', cx: lake.x, cz: lake.z, r: r, a: a, spd: 0.055 + i * 0.012, y: lake.y - 0.16, bob: 0.035 });
+  }
+
+  for (let i = 0; i < 4; i++) {
+    const a = 1.9 + i * 1.35;
+    const r = 20 + (i % 2) * 5;
+    const dk = makeDuck(0.9 + (i % 3) * 0.08, i % 2 === 0);
+    dk.position.set(lake.x + Math.cos(a) * r, lake.y - 0.12, lake.z + Math.sin(a) * r);
+    dk.rotation.y = -a + Math.PI * 0.5;
+    wildRoot.add(dk);
+    WILD_MOVERS.push({ obj: dk, kind: 'swim', cx: lake.x, cz: lake.z, r: r, a: a, spd: 0.075 + i * 0.01, y: lake.y - 0.12, bob: 0.028 });
+  }
+
+  for (let i = 0; i < 2; i++) {
+    const a = 2.4 + i * 2.6;
+    const r = 34 + i * 3;
+    const dk = makeDuck(0.85, i === 0);
+    dk.position.set(lake.x + Math.cos(a) * r, 2.28, lake.z + Math.sin(a) * r);
+    dk.rotation.y = -a;
+    wildRoot.add(dk);
+    WILD_MOVERS.push({ obj: dk, kind: 'swim', cx: 0, cz: -41, r: 8 + i * 2, a: a, spd: 0.06, y: 2.28, bob: 0.025 });
+  }
+
+  addWild(makeCrane(1.0), lake.x + 40.5, lake.z - 7, -1.15, 0.5);
+  addWild(makeCrane(0.94), lake.x + 38.0, lake.z - 11.5, -0.85, 0.5);
+
+  const herd = [
+    { x: 138, z: 12, ry: 2.4, ant: true, s: 1.06 },
+    { x: 146, z: 4, ry: 1.2, ant: false, s: 0.98 },
+    { x: 133, z: -2, ry: -0.6, ant: false, s: 0.94 },
+    { x: 152, z: 16, ry: 3.0, ant: false, s: 0.9 },
+    { x: 143, z: 22, ry: 0.4, ant: true, s: 0.88 }
+  ];
+  for (const d of herd) addWild(makeDeer(d.s, d.ant), d.x, d.z, d.ry, 0.02);
+  addWild(makeDeer(0.72, false, WILD.furLight), 126, 30, 1.6, 0.02);
+
+  for (let i = 0; i < 3; i++) {
+    addWild(makeRabbit(0.9 + i * 0.08), 104 + i * 7, -8 - i * 5, 0.8 + i, 0.02);
+  }
+  addWild(makeSquirrel(1.0), -46, 66, 1.4, 0.05);
+  addWild(makeSquirrel(0.9), 88, 66, -2.2, 0.05);
+
+  for (let i = 0; i < 2; i++) {
+    const mg = makeMagpie();
+    mg.position.set(96 + i * 6, terrainY(96 + i * 6, 44) + 0.9, 44 - i * 3);
+    mg.rotation.y = 1.2 + i;
+    wildRoot.add(mg);
+    WILD_MOVERS.push({ obj: mg, kind: 'hop', baseY: mg.position.y, ph: i * 1.7 });
+  }
+
+  const bfMats = [WILD.butterflyA, WILD.butterflyB, WILD.butterflyC];
+  for (let i = 0; i < 9; i++) {
+    const bf = makeButterfly(bfMats[i % bfMats.length]);
+    const cx = 108 + (i % 3) * 12;
+    const cz = 6 + Math.floor(i / 3) * 9;
+    bf.position.set(cx, 1.1 + (i % 3) * 0.25, cz);
+    wildRoot.add(bf);
+    WILD_MOVERS.push({ obj: bf, kind: 'fly', cx: cx, cz: cz, r: 2.4 + (i % 2), ph: i * 0.9, spd: 0.55 + (i % 4) * 0.12, baseY: 1.1 + (i % 3) * 0.28 });
+  }
+}
+
+function updateWaterLife(dt, t) {
+  for (const m of WILD_MOVERS) {
+    const o = m.obj;
+    if (m.kind === 'swim') {
+      m.a += m.spd * dt;
+      o.position.x = m.cx + Math.cos(m.a) * m.r;
+      o.position.z = m.cz + Math.sin(m.a) * m.r;
+      o.position.y = m.y + Math.sin(t * 1.4 + m.a * 3) * m.bob;
+      o.rotation.y = -m.a + Math.PI * 0.5;
+      o.rotation.z = Math.sin(t * 1.1 + m.a * 2) * 0.045;
+    } else if (m.kind === 'fly') {
+      m.ph += dt * m.spd;
+      o.position.x = m.cx + Math.cos(m.ph) * m.r;
+      o.position.z = m.cz + Math.sin(m.ph * 1.3) * m.r * 0.8;
+      o.position.y = m.baseY + Math.sin(m.ph * 2.1) * 0.30;
+      o.rotation.y = -m.ph + Math.PI * 0.5;
+      o.rotation.z = Math.sin(m.ph * 3.4) * 0.22;
+      const wings = o.userData.wings;
+      if (wings) {
+        const flap = 0.55 + Math.sin(t * 16 + m.ph) * 0.5;
+        wings[0].rotation.z = flap;
+        wings[1].rotation.z = flap;
+      }
+    } else if (m.kind === 'hop') {
+      o.position.y = m.baseY + Math.abs(Math.sin(t * 2.2 + m.ph)) * 0.10;
+      o.rotation.z = Math.sin(t * 2.2 + m.ph) * 0.05;
+    }
+  }
+}
 
 /* ================================================================ 圆明园可进入内景 */
 const ymInLights = new THREE.Group();
@@ -9917,6 +10430,15 @@ function animate() {
 
   labelTick++;
   if (labelTick % 2 === 0) updateLabels();
+  if (M.water.normalMap) {
+    M.water.normalMap.offset.x = (t * 0.021) % 1;
+    M.water.normalMap.offset.y = (t * 0.013) % 1;
+    M.water.bumpMap.offset.x = (-t * 0.009) % 1;
+    M.water.bumpMap.offset.y = (t * 0.017) % 1;
+    const sh = 0.56 + Math.sin(t * 0.9) * 0.09;
+    M.water.normalScale.set(sh, sh);
+  }
+  updateWaterLife(dt, t);
   if (activeScene === 'gg') {
     const tx = controls.target.x;
     const tz = controls.target.z;
@@ -9931,8 +10453,15 @@ function animate() {
     }
   }
   renderer.render(scene, camera);
+  if (!wildBuilt) {
+    wildBuilt = true;
+    requestAnimationFrame(function () {
+      setTimeout(function () { buildWildlife(); }, 0);
+    });
+  }
 }
 
+let wildBuilt = false;
 const loading = document.getElementById('loading');
 loading.classList.add('hide');
 setTimeout(function () { loading.remove(); }, 700);
