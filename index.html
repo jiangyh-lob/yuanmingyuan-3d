@@ -10794,71 +10794,55 @@ buildGardenNew();
 
 /* ================================ 地表草丛（近景细节） */
 function buildGrassTufts() {
-  const S = 128;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = S;
-  const gx = cv.getContext('2d');
-  const grd = gx.createLinearGradient(0, S, 0, 8);
-  grd.addColorStop(0, '#3d5229');
-  grd.addColorStop(0.5, '#66803f');
-  grd.addColorStop(1, '#9db166');
-  gx.fillStyle = grd;
-  for (let i = 0; i < 11; i++) {
-    const bx = 8 + i * 11 + Math.random() * 6;
-    const h = 46 + Math.random() * 74;
-    const bend = (Math.random() - 0.5) * 34;
-    gx.beginPath();
-    gx.moveTo(bx - 3.4, S);
-    gx.quadraticCurveTo(bx + bend * 0.45, S - h * 0.62, bx + bend, S - h);
-    gx.quadraticCurveTo(bx + bend * 0.45 + 3.6, S - h * 0.62, bx + 3.4, S);
-    gx.closePath();
-    gx.fill();
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+  const blades = [];
+  const blade = function (px, pz, ty, ang, h, w, lean) {
+    const g = new THREE.ConeGeometry(w, h, 4, 1, true);
+    g.translate(0, h / 2, 0);
+    g.rotateZ(lean);
+    g.rotateY(ang);
+    g.translate(px, ty - 0.04, pz);
+    return g;
+  };
   const mats = [
-    new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide, roughness: 0.94, color: 0xffffff }),
-    new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide, roughness: 0.94, color: 0xd6e0b4 }),
-    new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide, roughness: 0.94, color: 0xb2c090 })
+    new THREE.MeshStandardMaterial({ color: 0x6d8a42, roughness: 0.92, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x86a054, roughness: 0.92, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x536f34, roughness: 0.92, side: THREE.DoubleSide })
   ];
   const buckets = [[], [], []];
   const towers = [[0, 0], [-14, -40], [46, 8], [62, 24], [-84, -14], [0, -62], [120, -60], [160, 40], [-150, 60], [200, -150], [268, -232], [0, 120]];
-  let seed = 1337;
+  let seed = 20260311;
   const rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 3400; i++) {
+  for (let i = 0; i < 2600; i++) {
     const a = rnd() * Math.PI * 2;
-    const rr = 12 + Math.pow(rnd(), 0.55) * 300;
-    let px = Math.cos(a) * rr;
-    let pz = Math.sin(a) * rr;
+    const rr = 8 + Math.pow(rnd(), 1.7) * 300;
+    const px = Math.cos(a) * rr;
+    const pz = Math.sin(a) * rr;
     let ok = true;
     for (let k = 0; k < towers.length; k++) {
-      const tw = towers[k];
-      if (Math.hypot(px - tw[0], pz - tw[1]) < 13) { ok = false; break; }
+      if (Math.hypot(px - towers[k][0], pz - towers[k][1]) < 12) { ok = false; break; }
     }
     if (!ok) continue;
-    if (Math.abs(px) < 13 && pz > -140 && pz < 96) continue;
-    if (Math.hypot(px - 62, pz - 24) < 46) continue;
-    if (Math.hypot(px - 268, pz + 232) < 62) continue;
-    if (px > -124 && px < 52 && pz > 10 && pz < 44) continue;
+    if (Math.abs(px) < 12 && pz > -138 && pz < 94) continue;
+    if (Math.hypot(px - 62, pz - 24) < 45) continue;
+    if (Math.hypot(px - 268, pz + 232) < 60) continue;
+    if (px > -122 && px < 50 && pz > 11 && pz < 43) continue;
     const ty = terrainY(px, pz);
-    if (ty > 74) continue;
-    const n = 2 + (rnd() > 0.6 ? 1 : 0);
-    const sc = 0.9 + rnd() * 1.5;
+    if (ty > 68) continue;
     const bi = Math.floor(rnd() * 3);
-    for (let q = 0; q < n; q++) {
-      const w = sc * (0.85 + rnd() * 0.5);
-      const h = sc * (0.75 + rnd() * 0.6);
-      const geo = new THREE.PlaneGeometry(w, h);
-      geo.translate(0, h * 0.5 - 0.06, 0);
-      geo.rotateY(rnd() * Math.PI);
-      geo.translate(px + (rnd() - 0.5) * 1.1, ty, pz + (rnd() - 0.5) * 1.1);
-      buckets[bi].push(geo);
+    const n = 5 + Math.floor(rnd() * 5);
+    const scale = 0.8 + rnd() * 1.0;
+    for (let b = 0; b < n; b++) {
+      const ang = rnd() * Math.PI * 2;
+      const off = 0.16 + rnd() * 0.34;
+      const hh = (0.72 + rnd() * 0.75) * scale;
+      buckets[bi].push(blade(px + Math.cos(ang) * off, pz + Math.sin(ang) * off, ty, ang, hh, 0.075 + rnd() * 0.05, (rnd() - 0.5) * 0.5));
     }
   }
   for (let i = 0; i < buckets.length; i++) {
     if (!buckets[i].length) continue;
     const m = new THREE.Mesh(mergeGeometries(buckets[i], false), mats[i]);
-    m.receiveShadow = true;
+    m.receiveShadow = false;
+    m.castShadow = false;
     m.userData.noWalk = true;
     m.name = 'grassTuft';
     scene.add(m);
@@ -10903,6 +10887,7 @@ function buildGardenNew() {
   const geos = [];          // 石材合批
   const wgeos = [];         // 木构合批
   const tgeos = [];         // 瓦顶合批
+  const wWalls = [];        // 粉墙合批
   const box = (arr, w, h, d, x, y, z, ry) => {
     const g = new THREE.BoxGeometry(w, h, d);
     if (ry) g.rotateY(ry);
@@ -11069,17 +11054,14 @@ function buildGardenNew() {
   box(wgeos, 0.4, 0.42, corrZ1 - corrZ0, corrX1, 3.55, (corrZ0 + corrZ1) / 2);
   box(wgeos, 0.4, 0.42, corrZ1 - corrZ0, corrX1 - 6.2, 3.62, (corrZ0 + corrZ1) / 2);
   /* 两坡瓦顶 */
-  const roofLen = (corrZ1 - corrZ0) + 2.4;
-  const slope = new THREE.BoxGeometry(4.4, 0.24, roofLen);
-  slope.rotateZ(0.42);
-  slope.translate(corrX1 - 1.6, 4.35, (corrZ0 + corrZ1) / 2);
-  tgeos.push(slope);
-  const slope2 = new THREE.BoxGeometry(4.4, 0.24, roofLen);
-  slope2.rotateZ(-0.42);
-  slope2.translate(corrX1 - 4.7, 4.35, (corrZ0 + corrZ1) / 2);
-  tgeos.push(slope2);
-  box(tgeos, 0.34, 0.34, roofLen, corrX1 - 3.15, 5.28, (corrZ0 + corrZ1) / 2);
-  box(tgeos, 0.5, 0.22, roofLen, corrX1 - 0.4, 3.92, (corrZ0 + corrZ1) / 2);
+  const roofLen = (corrZ1 - corrZ0) + 3.0;
+  const cRoof = hipRoof(roofLen / 2, 3.5, 1.9, tile, tileDbl, 0.62);
+  cRoof.mesh.rotation.y = Math.PI / 2;
+  cRoof.mesh.position.set(corrX1 - 2.2, 4.32, (corrZ0 + corrZ1) / 2);
+  G.add(cRoof.mesh);
+  const cwall = new THREE.BoxGeometry(0.34, 3.4, corrZ1 - corrZ0);
+  cwall.translate(corrX1 - 3.0, 1.9, (corrZ0 + corrZ1) / 2);
+  wWalls.push(cwall);
   /* 廊柱础 */
   for (let i = 0; i <= segN; i++) {
     const z = corrZ0 + (i / segN) * (corrZ1 - corrZ0);
@@ -11289,6 +11271,12 @@ function buildGardenNew() {
   const tileMesh = new THREE.Mesh(mergeGeometries(tgeos, false), tile);
   tileMesh.castShadow = true;
   G.add(tileMesh);
+  if (wWalls.length) {
+    const ww = new THREE.Mesh(mergeGeometries(wWalls, false), white);
+    ww.castShadow = true;
+    ww.receiveShadow = true;
+    G.add(ww);
+  }
 
   scene.add(G);
   return G;
