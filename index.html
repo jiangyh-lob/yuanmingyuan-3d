@@ -162,6 +162,7 @@
   <button id="btnWalk">真人漫游</button>
   <button id="btnFountain" class="on">喷泉</button>
   <button id="btnScene">切换 · 故宫</button>
+  <button id="btnLife">看生灵（鹿·鹅·鹤）</button>
   <button id="btnReset">视角复位</button>
   <button id="btnClean" title="隐藏全部界面（快捷键 H）">清屏</button>
 </div>
@@ -5692,7 +5693,7 @@ function makeRabbit(scale) {
   head.position.set(0, 0.30, 0.19);
   g.add(head);
   for (const sx of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.036, 0.20, 4, 8) : new THREE.CylinderGeometry(0.036, 0.03, 0.26, 8), WILD.furLight);
+    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.26, 8), WILD.furLight);
     ear.position.set(sx * 0.05, 0.44, 0.16);
     ear.rotation.set(-0.18, 0, sx * 0.20);
     ear.castShadow = true;
@@ -5808,7 +5809,7 @@ function buildWildlife() {
   for (let i = 0; i < 3; i++) {
     const a = 0.6 + i * 2.1;
     const r = 13 + i * 4.5;
-    const sw = makeSwan(0.95 + i * 0.06);
+    const sw = makeSwan(1.08 + i * 0.07);
     sw.position.set(lake.x + Math.cos(a) * r, lake.y - 0.16, lake.z + Math.sin(a) * r);
     sw.rotation.y = -a + Math.PI * 0.5;
     wildRoot.add(sw);
@@ -5839,11 +5840,13 @@ function buildWildlife() {
   addWild(makeCrane(0.94), lake.x + 38.0, lake.z - 11.5, -0.85, 0.5);
 
   const herd = [
-    { x: 138, z: 12, ry: 2.4, ant: true, s: 1.06 },
-    { x: 146, z: 4, ry: 1.2, ant: false, s: 0.98 },
-    { x: 133, z: -2, ry: -0.6, ant: false, s: 0.94 },
-    { x: 152, z: 16, ry: 3.0, ant: false, s: 0.9 },
-    { x: 143, z: 22, ry: 0.4, ant: true, s: 0.88 }
+    { x: 138, z: 12, ry: 2.4, ant: true, s: 1.22 },
+    { x: 146, z: 4, ry: 1.2, ant: false, s: 1.12 },
+    { x: 133, z: -2, ry: -0.6, ant: false, s: 1.08 },
+    { x: 152, z: 16, ry: 3.0, ant: false, s: 1.02 },
+    { x: 143, z: 22, ry: 0.4, ant: true, s: 1.0 },
+    { x: 96, z: 44, ry: 0.9, ant: false, s: 1.06 },
+    { x: 88, z: 34, ry: 2.1, ant: true, s: 1.12 }
   ];
   for (const d of herd) addWild(makeDeer(d.s, d.ant), d.x, d.z, d.ry, 0.02);
   addWild(makeDeer(0.72, false, WILD.furLight), 126, 30, 1.6, 0.02);
@@ -5862,7 +5865,30 @@ function buildWildlife() {
     WILD_MOVERS.push({ obj: mg, kind: 'hop', baseY: mg.position.y, ph: i * 1.7 });
   }
 
+  const front = [{ x: -57, z: -5 }, { x: -48, z: 3 }, { x: -63, z: -12 }];
+  for (let i = 0; i < front.length; i++) {
+    const n = front[i];
+    if (terrainY(n.x, n.z) > 1.2) addWild(makeRabbit(0.95 + i * 0.07), n.x, n.z, 1.1 + i, 0.02);
+  }
+  for (let i = 0; i < 3; i++) {
+    const bx = -54 + (i - 1) * 4, bz = -7 + i * 2;
+    if (terrainY(bx, bz) > 1.2) {
+      const mg2 = makeMagpie();
+      mg2.position.set(bx, terrainY(bx, bz) + 0.9, bz);
+      mg2.rotation.y = 0.9 + i;
+      wildRoot.add(mg2);
+      WILD_MOVERS.push({ obj: mg2, kind: 'hop', baseY: mg2.position.y, ph: i * 2.1 });
+    }
+  }
+
   const bfMats = [WILD.butterflyA, WILD.butterflyB, WILD.butterflyC];
+  for (let i = 0; i < 5; i++) {
+    const bf = makeButterfly(bfMats[i % 3]);
+    const cx = -62 + (i % 3) * 7, cz = -12 + Math.floor(i / 3) * 6;
+    bf.position.set(cx, 1.5, cz);
+    wildRoot.add(bf);
+    WILD_MOVERS.push({ obj: bf, kind: 'fly', cx: cx, cz: cz, r: 2.2, ph: i * 1.1, spd: 0.6, baseY: 1.5 });
+  }
   for (let i = 0; i < 9; i++) {
     const bf = makeButterfly(bfMats[i % bfMats.length]);
     const cx = 108 + (i % 3) * 12;
@@ -6060,6 +6086,9 @@ window.YM_ENTER_COUNT = YM_HALL_INFO.length;
 
 /* ================================================================ 标注 */
 const labelData = [
+  { name: '鹿苑 · 梅花鹿', pos: new THREE.Vector3(140, 6, 12), cam: new THREE.Vector3(118, 6.5, 30), target: new THREE.Vector3(141, 1.6, 11) },
+  { name: '天鹅 · 鸳鸯戏水', pos: new THREE.Vector3(62, 5, 24), cam: new THREE.Vector3(34, 9, 62), target: new THREE.Vector3(62, 1, 24) },
+  { name: '仙鹤 · 芦荡', pos: new THREE.Vector3(98, 6, 17), cam: new THREE.Vector3(112, 8, 30), target: new THREE.Vector3(100, 1.4, 16) },
   { name: '远瀛观', pos: new THREE.Vector3(0, 30, -98), cam: new THREE.Vector3(46, 30, -60), target: new THREE.Vector3(0, 15, -98) },
   { name: '大水法', pos: new THREE.Vector3(0, 27, -48), cam: new THREE.Vector3(50, 26, 4), target: new THREE.Vector3(0, 13, -50) },
   { name: '观水法', pos: new THREE.Vector3(0, 19, -22), cam: new THREE.Vector3(0, 14, 20), target: new THREE.Vector3(0, 9, -22) },
@@ -6738,6 +6767,19 @@ btnReset.addEventListener('click', function () {
   controls.update();
 });
 
+const btnLife = document.getElementById('btnLife');
+if (btnLife) {
+  let lifeIdx = 0;
+  const lifeSpots = ['鹿苑 · 梅花鹿', '天鹅 · 鸳鸯戏水', '仙鹤 · 芦荡'];
+  btnLife.addEventListener('click', function () {
+    const nm = lifeSpots[lifeIdx % lifeSpots.length];
+    lifeIdx++;
+    let found = null;
+    for (const d of labelData) { if (d.name === nm) { found = d; break; } }
+    if (found) flyTo(found);
+    btnLife.blur();
+  });
+}
 const btnClean = document.getElementById('btnClean');
 
 function setClean(on) {
@@ -10794,7 +10836,10 @@ function animate() {
   if (!wildBuilt) {
     wildBuilt = true;
     requestAnimationFrame(function () {
-      setTimeout(function () { buildWildlife(); buildFlora(); }, 0);
+      setTimeout(function () {
+        try { buildWildlife(); } catch (err) { console.error('wildlife failed', err); }
+        try { buildFlora(); } catch (err) { console.error('flora failed', err); }
+      }, 0);
     });
   }
 }
