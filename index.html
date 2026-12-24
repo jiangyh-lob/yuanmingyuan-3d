@@ -10804,15 +10804,15 @@ function buildGrassTufts() {
     return g;
   };
   const mats = [
-    new THREE.MeshStandardMaterial({ color: 0x6d8a42, roughness: 0.92, side: THREE.DoubleSide }),
-    new THREE.MeshStandardMaterial({ color: 0x86a054, roughness: 0.92, side: THREE.DoubleSide }),
-    new THREE.MeshStandardMaterial({ color: 0x536f34, roughness: 0.92, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({ color: 0x4e6b2e, roughness: 0.92, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x63813a, roughness: 0.92, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x3c5525, roughness: 0.92, side: THREE.DoubleSide })
   ];
   const buckets = [[], [], []];
   const towers = [[0, 0], [-14, -40], [46, 8], [62, 24], [-84, -14], [0, -62], [120, -60], [160, 40], [-150, 60], [200, -150], [268, -232], [0, 120]];
   let seed = 20260311;
   const rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < 4200; i++) {
     const a = rnd() * Math.PI * 2;
     const rr = 8 + Math.pow(rnd(), 1.7) * 300;
     const px = Math.cos(a) * rr;
