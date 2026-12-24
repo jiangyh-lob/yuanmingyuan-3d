@@ -10878,6 +10878,58 @@ buildGrassTufts();
 
 
 
+/* 通用：石板铺装贴图 */
+function makeSlabTex() {
+  const S = 512, cv = document.createElement("canvas");
+  cv.width = cv.height = S;
+  const c = cv.getContext("2d");
+  const CELL = 64;
+  for (let y = 0; y < S; y += CELL) {
+    for (let x = 0; x < S; x += CELL) {
+      const v = 176 + Math.floor(Math.random() * 16);
+      c.fillStyle = "rgb(" + v + "," + (v - 4) + "," + (v - 14) + ")";
+      c.fillRect(x, y, CELL, CELL);
+    }
+  }
+  for (let i = 0; i < 5200; i++) {
+    const x = Math.random() * S, y = Math.random() * S;
+    c.fillStyle = "rgba(" + (Math.random() > 0.5 ? "120,116,104" : "214,210,198") + ",0.10)";
+    c.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 2);
+  }
+  c.strokeStyle = "rgba(120,116,104,0.65)";
+  c.lineWidth = 3;
+  for (let y = 0; y <= S; y += CELL) { c.beginPath(); c.moveTo(0, y); c.lineTo(S, y); c.stroke(); }
+  for (let y = 0; y < S; y += CELL) {
+    const off = ((y / CELL) % 2) * CELL / 2;
+    for (let x = off; x <= S; x += CELL) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + CELL); c.stroke(); }
+  }
+  const tx = canvasTexture(cv, true);
+  tx.repeat.set(22, 18);
+  tx.needsUpdate = true;
+  return tx;
+}
+
+/* 通用：水面细纹贴图 */
+function sceneRippleTex() {
+  const S = 256, cv = document.createElement("canvas");
+  cv.width = cv.height = S;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#ffffff"; c.fillRect(0, 0, S, S);
+  for (let i = 0; i < 460; i++) {
+    const x = Math.random() * S, y = Math.random() * S, r = 4 + Math.random() * 22;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    const v = Math.random() > 0.5 ? "255,255,255" : "110,160,172";
+    g.addColorStop(0, "rgba(" + v + ",0.13)");
+    g.addColorStop(1, "rgba(" + v + ",0)");
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill();
+  }
+  const tx = canvasTexture(cv, true);
+  tx.repeat.set(7, 5);
+  tx.needsUpdate = true;
+  (window.__waterTex = window.__waterTex || []).push(tx);
+  return tx;
+}
+
 /* ================================================================ 江南园 v2（粉墙黛瓦 · 水池 · 假山 · 曲廊 · 水榭 · 九曲桥 · 六角亭） */
 function buildGardenNew() {
   const G = new THREE.Group();
@@ -10893,20 +10945,20 @@ function buildGardenNew() {
   G.name = 'jiangnanGarden';
 
   const white = new THREE.MeshStandardMaterial({ color: 0xf5f2e7, roughness: 0.92 });
-  const tile = M.tile.clone(); tile.color.set(0x4d5860); tile.roughness = 0.82;
-  const tileL = M.tile.clone(); tileL.color.set(0x5c666e); tileL.roughness = 0.84;
-  const tileDbl = M.tile.clone(); tileDbl.color.set(0x4d5860); tileDbl.roughness = 0.82; tileDbl.side = THREE.DoubleSide;
+  const tile = M.tile.clone(); tile.color.set(0x8b96a0); tile.roughness = 0.88;
+  const tileL = M.tile.clone(); tileL.color.set(0x97a2ac); tileL.roughness = 0.9;
+  const tileDbl = M.tile.clone(); tileDbl.color.set(0x8b96a0); tileDbl.roughness = 0.88; tileDbl.side = THREE.DoubleSide;
   const wood = new THREE.MeshStandardMaterial({ color: 0x5f3726, roughness: 0.86 });
   const woodL = new THREE.MeshStandardMaterial({ color: 0x7d4c33, roughness: 0.88 });
-  const stone = M.base.clone(); stone.color.set(0xb3ac9c); stone.roughness = 0.98;
-  const stoneD = M.base.clone(); stoneD.color.set(0x928c7e); stoneD.roughness = 0.97;
+  const stone = new THREE.MeshStandardMaterial({ color: 0xa9a294, roughness: 0.96 });
+  const stoneD = new THREE.MeshStandardMaterial({ color: 0x8c877a, roughness: 0.97 });
   const rockM = new THREE.MeshStandardMaterial({ color: 0x8d8a80, roughness: 0.97 });
   const earth = new THREE.MeshStandardMaterial({ color: 0x4a4633, roughness: 1 });
   const greenM = new THREE.MeshStandardMaterial({ color: 0x3f6a35, roughness: 0.9, side: THREE.DoubleSide });
   const bambooM = new THREE.MeshStandardMaterial({ color: 0x6d8c46, roughness: 0.86 });
   const waterM = new THREE.MeshStandardMaterial({
-    color: 0x35767c, roughness: 0.3, metalness: 0.0, transparent: true, opacity: 0.9,
-    emissive: 0x0c343c, emissiveIntensity: 0.35, side: THREE.DoubleSide
+    color: 0x27626b, roughness: 0.26, metalness: 0.0, transparent: true, opacity: 0.92,
+    emissive: 0x082a30, emissiveIntensity: 0.22, side: THREE.DoubleSide
   });
   waterM.userData.water = true;
 
@@ -10919,10 +10971,9 @@ function buildGardenNew() {
     t2.needsUpdate = true;
     return t2;
   };
-  const paveM = new THREE.MeshStandardMaterial({ color: 0xd2ccbc, roughness: 0.97 });
-  if (M.base.map) { paveM.map = texRep(M.base.map, 26, 20); paveM.color.set(0xd8d2c4); }
-  if (M.base.normalMap) { paveM.normalMap = texRep(M.base.normalMap, 30, 24); paveM.normalScale = new THREE.Vector2(0.45, 0.45); }
-  if (M.base.roughnessMap) paveM.roughnessMap = texRep(M.base.roughnessMap, 30, 24);
+  const paveM = new THREE.MeshStandardMaterial({ color: 0xbdb8aa, roughness: 0.96 });
+  paveM.map = makeSlabTex();
+  paveM.color.set(0xffffff);
   const mossM = new THREE.MeshStandardMaterial({ color: 0x5c6b3e, roughness: 1 });
 
   const geos = [];          // 石材合批
@@ -10959,23 +11010,23 @@ function buildGardenNew() {
   G.add(new THREE.Mesh(mergeGeometries(mossGeos, false), mossM));
   /* 卵石铺地：主路 + 池岸环 */
   const peb = [];
-  for (let i = 0; i < 260; i++) {
-    const k = i / 260;
-    const px = -4 + Math.sin(k * 3.1) * 2.2;
-    const pz = 44 - k * 74;
-    const g = new THREE.CircleGeometry(0.34 + Math.random() * 0.2, 6);
-    g.rotateX(-Math.PI / 2);
-    g.rotateY(Math.random() * 3.1);
-    g.translate(px + (Math.random() - 0.5) * 3.4, 0.42, pz + (Math.random() - 0.5) * 1.2);
+  /* 石板主路：门洞 -> 池畔 -> 正厅 */
+  for (let i = 0; i < 22; i++) {
+    const k = i / 21;
+    const px = Math.sin(k * 2.4) * 3.2 - 1.0;
+    const pz = 44 - k * 72;
+    const g = new THREE.BoxGeometry(3.0, 0.12, 2.1);
+    g.rotateY(Math.sin(k * 2.4) * 0.24);
+    g.translate(px, 0.44, pz);
     peb.push(g);
   }
   for (let i = 0; i < 150; i++) {
     const a = Math.random() * Math.PI * 2;
-    const rr = 1 + Math.random() * 0.14;
-    const g = new THREE.CircleGeometry(0.3, 6);
+    const rr = 1 + Math.random() * 0.12;
+    const g = new THREE.CircleGeometry(0.16, 5);
     g.rotateX(-Math.PI / 2);
     g.rotateY(Math.random() * 3.1);
-    g.translate(4 + Math.cos(a) * 23.5 * rr, 0.42, 6 + Math.sin(a) * 15.5 * rr);
+    g.translate(4 + Math.cos(a) * 23.5 * rr, 0.44, 6 + Math.sin(a) * 15.5 * rr);
     peb.push(g);
   }
   const pebMesh = new THREE.Mesh(mergeGeometries(peb, false), stoneD);
@@ -10983,13 +11034,13 @@ function buildGardenNew() {
   G.add(pebMesh);
 
   /* ---------- 围墙 + 月洞门 ---------- */
-  const H = 3.7, T = 0.44;
-  box(geos, 118, H, T, 0, H / 2, -47);
-  box(geos, T, H, 94, -59, H / 2, 0);
-  box(geos, T, H, 94, 59, H / 2, 0);
-  box(geos, 56.5, H, T, -30.75, H / 2, 47);
-  box(geos, 56.5, H, T, 30.75, H / 2, 47);
-  box(geos, 6.2, H - 4.3, T, 0, H - (H - 4.3) / 2, 47);
+  const H = 3.7, TW = 0.44;
+  box(geos, 118, H, TW, 0, H / 2, -47);
+  box(geos, TW, H, 94, -59, H / 2, 0);
+  box(geos, TW, H, 94, 59, H / 2, 0);
+  box(geos, 56.5, H, TW, -30.75, H / 2, 47);
+  box(geos, 56.5, H, TW, 30.75, H / 2, 47);
+  box(geos, 6.2, H - 4.3, TW, 0, H - (H - 4.3) / 2, 47);
   /* 瓦顶压顶 */
   box(tgeos, 119, 0.3, 1.15, 0, H + 0.15, -47);
   box(tgeos, 1.15, 0.3, 95, -59, H + 0.15, 0);
@@ -11108,9 +11159,9 @@ function buildGardenNew() {
   for (let i = 0; i < 44; i++) {
     const a = (i / 44) * Math.PI * 2;
     const rr = 1 + 0.13 * Math.sin(a * 3.0 + 0.7) + 0.07 * Math.sin(a * 5.0);
-    const x = PX + Math.cos(a) * (RX * rr + 0.55);
-    const z = PZ + Math.sin(a) * (RZ * rr + 0.55);
-    box(geos, 2.2 + Math.random() * 0.9, 0.7 + Math.random() * 0.3, 1.0, x, 0.5, z, -a);
+    const x = PX + Math.cos(a) * (RX * rr + 0.3);
+    const z = PZ + Math.sin(a) * (RZ * rr + 0.3);
+    box(geos, 1.0 + Math.random() * 0.65, 0.4 + Math.random() * 0.18, 0.58, x, 0.45, z, -a);
   }
 
   /* ---------- 假山（太湖石） ---------- */
@@ -11265,7 +11316,7 @@ function buildGardenNew() {
     const bz = -18 + Math.random() * 26;
     const h = 4.0 + Math.random() * 3.4;
     bamboo.push(new THREE.CylinderGeometry(0.055, 0.075, h, 6).translate(bx, h / 2 + 0.4, bz));
-    for (let l = 0; l < 6; l++) {
+    for (let l = 0; l < 13; l++) {
       const lg = new THREE.PlaneGeometry(0.2, 0.85);
       lg.rotateZ((Math.random() - 0.5) * 1.2);
       lg.rotateY(Math.random() * Math.PI * 2);
@@ -11607,11 +11658,14 @@ function buildWestLake() {
   const lwB = M.water.bumpMap.clone();
   lwN.repeat.set(30, 24); lwB.repeat.set(26, 20);
   lwN.needsUpdate = true; lwB.needsUpdate = true;
+  const rippleTex = sceneRippleTex();
+  (window.__waterTex = window.__waterTex || []).push(rippleTex);
   const lakeWater = new THREE.MeshStandardMaterial({
-    color: 0x51a3b4, roughness: 0.3, metalness: 0.0,
-    bumpMap: lwB, bumpScale: 0.05,
-    emissive: 0x0c3540, emissiveIntensity: 0.3,
-    transparent: true, opacity: 0.965, side: THREE.DoubleSide
+    color: 0x2b6c7c, roughness: 0.24, metalness: 0.0,
+    map: rippleTex,
+    bumpMap: lwB, bumpScale: 0.04,
+    emissive: 0x082830, emissiveIntensity: 0.2,
+    transparent: true, opacity: 0.94, side: THREE.DoubleSide
   });
   lakeWater.userData = { water: true };
   (window.__extraWater = window.__extraWater || []).push(lakeWater);
@@ -11619,8 +11673,8 @@ function buildWestLake() {
 
   const grassM = new THREE.MeshStandardMaterial({ color: 0x5d7345, roughness: 1 });
   const earthM = new THREE.MeshStandardMaterial({ color: 0x6d6349, roughness: 1 });
-  const stoneM = M.base.clone(); stoneM.color.set(0xb8b2a2); stoneM.roughness = 0.96;
-  const stoneD = M.base.clone(); stoneD.color.set(0x928d7f); stoneD.roughness = 0.98;
+  const stoneM = new THREE.MeshStandardMaterial({ color: 0xaba596, roughness: 0.95 });
+  const stoneD = new THREE.MeshStandardMaterial({ color: 0x8d887b, roughness: 0.96 });
   const woodM = new THREE.MeshStandardMaterial({ color: 0x7a4a30, roughness: 0.85 });
   const tileM = new THREE.MeshStandardMaterial({ color: 0x3a4047, roughness: 0.76 });
   const brickM = new THREE.MeshStandardMaterial({ color: 0x9c5b40, roughness: 0.9 });
@@ -11798,6 +11852,15 @@ function buildWestLake() {
       blossoms.push(b);
     }
   }
+  /* 远山松林 */
+  for (let i = 0; i < 46; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const rr = 250 + Math.random() * 120;
+    const tr = Math.random() > 0.4 ? pineTree(0.75 + Math.random() * 0.5, i % 3) : broadTree(0.7 + Math.random() * 0.4, i % 3);
+    tr.position.set(Math.cos(a) * rr, 4 + Math.random() * 10, Math.sin(a) * rr * 0.92);
+    G.add(tr);
+  }
+
   /* 环湖柳 */
   for (let i = 0; i < 30; i++) {
     const a = (i / 30) * Math.PI * 2 + 0.1;
@@ -11813,21 +11876,21 @@ function buildWestLake() {
 
   /* 荷花 */
   const pads = [], petals = [];
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 460; i++) {
     const a = Math.random() * Math.PI * 2;
-    const rr = 0.86 + Math.random() * 0.12;
+    const rr = 0.9 + Math.random() * 0.09;
     const x = Math.cos(a) * RX * rr;
     const z = Math.sin(a) * RZ * rr;
-    const rad = 0.5 + Math.random() * 0.6;
+    const rad = 0.6 + Math.random() * 0.8;
     const g = new THREE.CircleGeometry(rad, 14, 0.3, Math.PI * 2 - 0.6);
     g.rotateX(-Math.PI / 2);
     g.rotateY(Math.random() * Math.PI * 2);
     g.translate(x, 0.46, z);
     pads.push(g);
   }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 60; i++) {
     const a = Math.random() * Math.PI * 2;
-    const rr = 0.9 + Math.random() * 0.08;
+    const rr = 0.92 + Math.random() * 0.06;
     const x = Math.cos(a) * RX * rr;
     const z = Math.sin(a) * RZ * rr;
     for (let k = 0; k < 6; k++) {
@@ -11952,10 +12015,11 @@ function buildQiantang() {
   rwN.repeat.set(34, 16); rwB.repeat.set(30, 14);
   rwN.needsUpdate = true; rwB.needsUpdate = true;
   const riverM = new THREE.MeshStandardMaterial({
-    color: 0x4fa2b2, roughness: 0.3, metalness: 0.0,
-    bumpMap: rwB, bumpScale: 0.05,
-    emissive: 0x0b303a, emissiveIntensity: 0.3,
-    transparent: true, opacity: 0.965, side: THREE.DoubleSide
+    color: 0x2a6979, roughness: 0.24, metalness: 0.0,
+    map: sceneRippleTex(),
+    bumpMap: rwB, bumpScale: 0.04,
+    emissive: 0x082830, emissiveIntensity: 0.2,
+    transparent: true, opacity: 0.94, side: THREE.DoubleSide
   });
   riverM.userData = { water: true };
   (window.__extraWater = window.__extraWater || []).push(riverM);
@@ -11963,8 +12027,8 @@ function buildQiantang() {
 
   const grassM = new THREE.MeshStandardMaterial({ color: 0x5a6f44, roughness: 1 });
   const earthM = new THREE.MeshStandardMaterial({ color: 0x6a6149, roughness: 1 });
-  const stoneM = M.base.clone(); stoneM.color.set(0xb6b0a0); stoneM.roughness = 0.96;
-  const stoneD = M.base.clone(); stoneD.color.set(0x928d7f); stoneD.roughness = 0.98;
+  const stoneM = new THREE.MeshStandardMaterial({ color: 0xaaa495, roughness: 0.95 });
+  const stoneD = new THREE.MeshStandardMaterial({ color: 0x8c8779, roughness: 0.96 });
   const steelM = new THREE.MeshStandardMaterial({ color: 0x5a626b, roughness: 0.42, metalness: 0.72 });
   const steelDark = new THREE.MeshStandardMaterial({ color: 0x414850, roughness: 0.5, metalness: 0.66 });
   const brickM = new THREE.MeshStandardMaterial({ color: 0x9a5b40, roughness: 0.9 });
@@ -12096,6 +12160,16 @@ function buildQiantang() {
     G.add(h);
   }
 
+  /* 远山松林 */
+  for (let i = 0; i < 40; i++) {
+    const s = i % 2 ? 1 : -1;
+    const x = -380 + Math.random() * 760;
+    const z = s * (300 + Math.random() * 100);
+    const tr = pineTree(0.8 + Math.random() * 0.5, i % 3);
+    tr.position.set(x, 6 + Math.random() * 10, z);
+    G.add(tr);
+  }
+
   /* 芦苇 */
   const reeds = [];
   for (let i = 0; i < 260; i++) {
@@ -12137,30 +12211,47 @@ function buildQiantang() {
     depthWrite: false, side: THREE.DoubleSide
   });
   const crestM = new THREE.MeshStandardMaterial({
-    color: 0xdfeef4, roughness: 0.55, metalness: 0.0, side: THREE.DoubleSide
+    color: 0xe6f2f7, roughness: 0.6, metalness: 0.0, side: THREE.DoubleSide
   });
+  const makeWaveGeo = function (half, hBase, hVar, thick) {
+    const N = 56;
+    const pos = [], uv = [], idx = [];
+    const zAt = function (i) { return -half + (i / N) * half * 2; };
+    const hAt = function (i) {
+      const k = i / N;
+      return hBase + Math.sin(k * 7.4) * hVar + Math.sin(k * 17.3 + 1.2) * hVar * 0.45;
+    };
+    for (let i = 0; i <= N; i++) {
+      const z = zAt(i), h = hAt(i);
+      pos.push(2.2, 0, z, 2.2, h, z, 2.2 - thick, h * 0.82, z, 2.2 - thick, 0, z);
+      uv.push(i / N * 8, 0, i / N * 8, 1, i / N * 8, 1, i / N * 8, 0);
+    }
+    for (let i = 0; i < N; i++) {
+      const a = i * 4, b = a + 4;
+      idx.push(a, a + 1, b + 1, a, b + 1, b);
+      idx.push(a + 1, a + 2, b + 2, a + 1, b + 2, b + 1);
+      idx.push(a + 2, a + 3, b + 3, a + 2, b + 3, b + 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  };
   for (let k = 0; k < 3; k++) {
     const tide = new THREE.Group();
     const sc = 1 - k * 0.12;
-    const half = 128 * sc;
-    const crest = [];
-    const SEG = 26;
-    for (let i = 0; i < SEG; i++) {
-      const z = -half + (i + 0.5) * (half * 2 / SEG);
-      const hh = (3.4 + Math.sin(i * 1.7) * 1.0 + Math.random() * 0.9) * sc;
-      const g = new THREE.BoxGeometry(5.4 * sc, hh, half * 2 / SEG * 1.25);
-      g.translate((Math.random() - 0.5) * 1.1, hh / 2, z);
-      crest.push(g);
-    }
-    const cm = new THREE.Mesh(mergeGeometries(crest, false), crestM);
-    tide.add(cm);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, 7.2 * sc), foamM);
-    face.rotation.y = Math.PI / 2;
-    face.position.set(3.0 * sc, 3.0 * sc, 0);
-    tide.add(face);
+    const half = 92 * sc;
+    const wg = makeWaveGeo(half, 2.5 * sc, 0.85 * sc, 4.4 * sc);
+    tide.add(new THREE.Mesh(wg, crestM));
+    foamM.opacity = 0.78;
+    const foamWall = new THREE.Mesh(wg.clone(), foamM);
+    foamWall.position.x = 0.16;
+    tide.add(foamWall);
     const trail = new THREE.Mesh(new THREE.PlaneGeometry(46 * sc, half * 2), foamM);
     trail.rotation.x = -Math.PI / 2;
-    trail.position.set(-23 * sc, 0.05, 0);
+    trail.position.set(-24 * sc, 0.44, 0);
     tide.add(trail);
     const spray = [];
     for (let i = 0; i < 150; i++) {
